@@ -11,6 +11,11 @@ rust-version = "1.88"
 # This style lint is version-dependent and produces over 100 legacy-only diagnostics on Rust 1.88.
 uninlined_format_args = "allow"
 
+[workspace]
+members = ["crates/helix-sync"]
+# Without this, `cargo test` here would skip the engine crate's tests.
+default-members = [".", "crates/helix-sync"]
+
 [lib]
 name = "app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
@@ -22,6 +27,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["test"] }
 
 [dependencies]
+helix-sync = { path = "crates/helix-sync" }
 tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png"] }
 tauri-plugin-log = "2"
 tauri-plugin-dialog = "2"

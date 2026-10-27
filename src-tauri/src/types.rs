@@ -1,15 +1,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct NoteMeta {
-    pub id: String,
-    pub title: String,
-    pub tags: Vec<String>,
-    pub pinned: bool,
-    pub created: DateTime<Utc>,
-    pub modified: DateTime<Utc>,
-}
+// Defined in the sync engine crate, which also needs them; re-exported so app paths are unchanged.
+pub use helix_sync::types::{NoteMeta, TagStyle};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NoteEntry {
@@ -42,35 +35,12 @@ pub struct NotebookEntry {
     pub note_count: usize,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct TagStyle {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icon: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color: Option<String>,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "lowercase")]
 pub enum TagStyleChange {
     Icon(Option<String>),
     Color(Option<String>),
     Reset,
-}
-
-impl TagStyle {
-    pub fn is_empty(&self) -> bool {
-        self.icon
-            .as_ref()
-            .map(|value| value.trim().is_empty())
-            .unwrap_or(true)
-            && self
-                .color
-                .as_ref()
-                .map(|value| value.trim().is_empty())
-                .unwrap_or(true)
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

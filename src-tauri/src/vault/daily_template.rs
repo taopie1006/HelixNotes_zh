@@ -3,7 +3,8 @@ use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
 
-pub const RELATIVE_PATH: &str = ".helixnotes/daily-template.md";
+/// Defined by the sync engine, which must sync exactly this file.
+pub const RELATIVE_PATH: &str = helix_sync::sync::DAILY_TEMPLATE_RELPATH;
 pub const MAX_BYTES: usize = 256 * 1024;
 const DISABLED_HEADER: &str = "---\nhelixnotes_daily_template_enabled: false\n---\n";
 
