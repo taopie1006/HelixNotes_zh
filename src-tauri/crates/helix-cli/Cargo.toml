@@ -1,0 +1,37 @@
+[package]
+name = "helix-cli"
+version = "0.1.0"
+description = "Sync a HelixNotes vault with WebDAV without the desktop app"
+authors = ["HelixNotes"]
+license = "AGPL-3.0-or-later"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+
+[[bin]]
+name = "helixnotes-cli"
+path = "src/main.rs"
+
+[lints.clippy]
+# Same allowance as the app crate.
+uninlined_format_args = "allow"
+
+[dependencies]
+helix-sync = { path = "../helix-sync" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+clap = { version = "4", features = ["derive", "env"] }
+ctrlc = { version = "3", features = ["termination"] }
+fs4 = "0.8"
+indicatif = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+tokio = { version = "1", features = ["sync"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "std", "tls12"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+sha2 = "0.10"
+tempfile = "3"

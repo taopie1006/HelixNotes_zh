@@ -12,7 +12,7 @@ rust-version = "1.88"
 uninlined_format_args = "allow"
 
 [workspace]
-members = ["crates/helix-sync"]
+members = ["crates/helix-sync", "crates/helix-cli"]
 # Without this, `cargo test` here would skip the engine crate's tests.
 default-members = [".", "crates/helix-sync"]
 
