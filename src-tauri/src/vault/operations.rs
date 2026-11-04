@@ -15,8 +15,8 @@ use walkdir::WalkDir;
 
 // Defined in the sync engine crate, which also needs them; re-exported so app paths are unchanged.
 pub use helix_sync::vault::operations::{
-    attachment_metadata_references, helixnotes_dir, normalize_tag_color, replace_file_atomically,
-    retitle_leading_heading,
+    attachment_metadata_references, helixnotes_dir, is_hidden, normalize_tag_color,
+    replace_file_atomically, retitle_leading_heading, sanitize_filename,
 };
 
 fn canonicalize_path(path: &Path, label: &str) -> Result<PathBuf, String> {
@@ -534,19 +534,6 @@ fn scan_dir_with_count(dir: &Path, vault_root: &str) -> (Vec<NotebookEntry>, usi
         .collect();
 
     (entries, note_count)
-}
-
-pub(crate) fn is_hidden(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .map(|n| {
-            n.starts_with('.')
-                || matches!(
-                    n,
-                    "_res" | "_resources" | "_attachments" | "_assets" | "assets" | "node_modules"
-                )
-        })
-        .unwrap_or(false)
 }
 
 pub fn count_root_notes(vault_path: &str) -> Result<usize, String> {
@@ -3021,17 +3008,6 @@ pub fn get_quick_access_notes(vault_path: &str) -> Result<Vec<NoteEntry>, String
     }
 
     Ok(notes)
-}
-
-pub fn sanitize_filename(name: &str) -> String {
-    name.chars()
-        .map(|c| match c {
-            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '-',
-            _ => c,
-        })
-        .collect::<String>()
-        .trim()
-        .to_string()
 }
 
 #[cfg(test)]

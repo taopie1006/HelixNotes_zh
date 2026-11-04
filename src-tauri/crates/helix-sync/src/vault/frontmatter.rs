@@ -150,6 +150,29 @@ fn read_frontmatter(data: Option<Pod>) -> RawFrontmatter {
     }
 }
 
+/// The fields of a note's front matter that tools editing it as text need.
+pub struct Fields {
+    pub id: Option<String>,
+    pub modified: Option<chrono::DateTime<Utc>>,
+}
+
+/// What the front matter holds: `Ok(None)` when the note has none (or an empty block), and an
+/// error when there is a block the app could not read as key/value YAML.
+pub fn read_fields(raw: &str) -> Result<Option<Fields>, String> {
+    let parsed = Matter::<BoundedYaml>::new().parse(raw);
+    if parsed.matter.trim().is_empty() {
+        return Ok(None);
+    }
+    if !matches!(parsed.data, Some(Pod::Hash(_))) {
+        return Err("the front matter is not readable key/value YAML".to_string());
+    }
+    let fields = read_frontmatter(parsed.data);
+    Ok(Some(Fields {
+        id: fields.id.filter(|id| !id.trim().is_empty()),
+        modified: fields.modified.and_then(|text| parse_date_flexible(&text)),
+    }))
+}
+
 pub fn parse_note(raw: &str, filename: &str) -> (NoteMeta, String) {
     let matter = Matter::<BoundedYaml>::new();
     let result = matter.parse(raw);

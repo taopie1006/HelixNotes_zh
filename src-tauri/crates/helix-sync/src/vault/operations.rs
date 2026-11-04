@@ -105,3 +105,30 @@ pub fn attachment_metadata_references(mapping: &str, content: &str) -> Result<Ve
         Ok(references)
     }
 }
+
+pub fn sanitize_filename(name: &str) -> String {
+    name.chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '-',
+            _ => c,
+        })
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+/// A folder or file the app does not treat as part of the notes: a name starting with `.`
+/// (`.git`, `.obsidian`, `.trash`) or one of the usual attachment and dependency folders. The
+/// app skips these when it lists, searches and watches notes, and so does the CLI.
+pub fn is_hidden(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .map(|n| {
+            n.starts_with('.')
+                || matches!(
+                    n,
+                    "_res" | "_resources" | "_attachments" | "_assets" | "assets" | "node_modules"
+                )
+        })
+        .unwrap_or(false)
+}

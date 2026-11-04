@@ -10,7 +10,7 @@
 // `.helixnotes/notebook_icons.json`, `.helixnotes/tag_styles.json` and the daily template. Search indexes,
 // trash, history, other metadata, and the manifest itself remain local-only.
 
-use crate::vault::operations::helixnotes_dir;
+use crate::vault::operations::{helixnotes_dir, is_hidden};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -31,6 +31,108 @@ pub const DAILY_TEMPLATE_RELPATH: &str = ".helixnotes/daily-template.md";
 pub const DEFAULT_LISTING_PARALLELISM: usize = 6;
 /// The most a setting can ask for.
 pub const MAX_LISTING_PARALLELISM: usize = 16;
+
+/// How a refusal to sync begins, so a host can tell it from an ordinary failure.
+pub const PROTECTED_STOP: &str = "Sync aborted to protect your notes";
+
+/// How the error about an unreadable sync record begins, so a host can tell it from the rest.
+pub const INVALID_MANIFEST: &str = "Invalid sync manifest";
+
+/// What a sync says when the server lists no files although files were synced before.
+pub const EMPTY_LISTING_STOP: &str = "Sync aborted to protect your notes: the WebDAV server returned an empty file list even though files were synced before, so no local files were deleted. This usually means the server reports paths in a format the app can't read yet - please report your WebDAV provider and folder URL.";
+
+/// When to refuse a sync that would delete a lot. A vault that lost its files (an unmounted
+/// drive, a stray `rm -rf`) must not turn into a deletion on the server, nor a server that lost
+/// them into a deletion here. For a host that syncs unattended; the app does not use it.
+#[derive(Debug, Clone, Copy)]
+pub struct DeletionGuard {
+    /// Fewer deletions than this are never refused ...
+    pub min_files: usize,
+    /// ... and from this many on, they are when they are at least this percent of the files kept
+    /// in step. All of a vault of three files or more is refused whatever the count.
+    pub share_percent: usize,
+}
+
+impl Default for DeletionGuard {
+    fn default() -> Self {
+        DeletionGuard {
+            min_files: 5,
+            share_percent: 20,
+        }
+    }
+}
+
+impl DeletionGuard {
+    fn trips(&self, deletions: usize, tracked: usize) -> bool {
+        (deletions >= self.min_files && deletions * 100 >= tracked * self.share_percent)
+            || (tracked >= 3 && deletions == tracked)
+    }
+}
+
+/// A few of the files, in a stable order, so a person can recognise what is going missing.
+fn examples(files: &mut [&String]) -> String {
+    files.sort();
+    let shown: Vec<&str> = files.iter().take(3).map(|file| file.as_str()).collect();
+    let more = files.len().saturating_sub(shown.len());
+    match more {
+        0 => format!("for example {}", shown.join(", ")),
+        more => format!("for example {} and {more} more", shown.join(", ")),
+    }
+}
+
+/// Counts the deletions this sync is about to make, on each side, and refuses when the guard
+/// says it is too many. Same rules as the sync itself: a file is deleted on the server when the
+/// vault lost it and the server's copy is as recorded, and here when the server lost it and the
+/// local copy is as recorded.
+fn check_deletions(
+    guard: &DeletionGuard,
+    manifest: &SyncManifest,
+    local: &HashMap<String, LocalFile>,
+    remote: &HashMap<String, RemoteFile>,
+) -> Result<(), String> {
+    let tracked = manifest.files.len();
+    let mut on_server: Vec<&String> = manifest
+        .files
+        .iter()
+        .filter(|(key, recorded)| {
+            !local.contains_key(*key)
+                && remote
+                    .get(*key)
+                    .is_some_and(|file| file.etag.is_empty() || file.etag == recorded.remote_etag)
+        })
+        .map(|(key, _)| key)
+        .collect();
+    if guard.trips(on_server.len(), tracked) {
+        return Err(format!(
+            "{PROTECTED_STOP}: it would delete {} of the {tracked} files it keeps in step from \
+             the server, because they are missing from this vault ({}). If you removed them on \
+             purpose, allow the deletions.",
+            on_server.len(),
+            examples(&mut on_server)
+        ));
+    }
+    let mut here: Vec<&String> = manifest
+        .files
+        .iter()
+        .filter(|(key, recorded)| {
+            !remote.contains_key(*key)
+                && local
+                    .get(*key)
+                    .is_some_and(|file| file.hash == recorded.local_hash)
+        })
+        .map(|(key, _)| key)
+        .collect();
+    if guard.trips(here.len(), tracked) {
+        return Err(format!(
+            "{PROTECTED_STOP}: it would delete {} of the {tracked} files in this vault, because \
+             they are missing from the server ({}). If they were removed there on purpose, allow \
+             the deletions.",
+            here.len(),
+            examples(&mut here)
+        ));
+    }
+    Ok(())
+}
 
 /// What a stored setting means: `0` (never chosen) is the default, and nothing exceeds the
 /// maximum. The one place these rules live.
@@ -71,6 +173,29 @@ pub struct SyncSummary {
     pub deleted_local: u32,
     pub deleted_remote: u32,
     pub conflicts: u32,
+}
+
+/// What a sync is doing, for a host that wants to show progress. It carries paths of the vault
+/// (forward slashes) and never changes what the sync does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncEvent<'a> {
+    /// The server and the vault have been read; this many files will each be looked at.
+    Planned {
+        total: usize,
+    },
+    /// About to look at file number `index` (counting from 1) of the total.
+    Checking {
+        index: usize,
+        path: &'a str,
+    },
+    Uploaded(&'a str),
+    Downloaded(&'a str),
+    /// Removed here because it was deleted on the server.
+    DeletedHere(&'a str),
+    /// Removed from the server because it was deleted here.
+    DeletedOnServer(&'a str),
+    /// Both sides changed; both versions are kept.
+    Conflict(&'a str),
 }
 
 // ───────────────────────── manifest ─────────────────────────
@@ -169,7 +294,7 @@ pub fn forget_baseline(vault: &str) -> Result<(), String> {
 fn load_manifest(vault: &str) -> Result<SyncManifest, String> {
     match fs::read(manifest_path(vault)) {
         Ok(bytes) => serde_json::from_slice(&bytes)
-            .map_err(|e| format!("Invalid sync manifest; sync stopped to protect your notes: {e}")),
+            .map_err(|e| format!("{INVALID_MANIFEST}; sync stopped to protect your notes: {e}")),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(SyncManifest::default()),
         Err(error) => Err(format!("Cannot read sync manifest: {error}")),
     }
@@ -249,6 +374,112 @@ fn conflict_relpath(relpath: &str, stamp: &str) -> String {
         None => (name, ""),
     };
     format!("{}{} (conflict {}){}", dir, stem, stamp, ext)
+}
+
+/// Whether `relpath` is a copy made by `conflict_relpath`: `Name (conflict YYYY-MM-DD HH-MM-SS).md`.
+pub fn is_conflict_copy(relpath: &str) -> bool {
+    const MARK: &str = " (conflict ";
+    let Some(stem) = relpath
+        .strip_suffix(".md")
+        .and_then(|stem| stem.strip_suffix(')'))
+    else {
+        return false;
+    };
+    let Some(at) = stem.rfind(MARK) else {
+        return false;
+    };
+    let stamp = &stem.as_bytes()[at + MARK.len()..];
+    stamp.len() == 19
+        && stamp.iter().enumerate().all(|(i, c)| match i {
+            4 | 7 | 13 | 16 => *c == b'-',
+            10 => *c == b' ',
+            _ => c.is_ascii_digit(),
+        })
+}
+
+/// The conflict copies sync left in the vault, as sorted forward-slash paths.
+pub fn find_conflict_copies(vault: &str) -> Result<Vec<String>, String> {
+    let root = Path::new(vault);
+    let mut found = Vec::new();
+    let entries = WalkDir::new(root)
+        .into_iter()
+        .filter_entry(|entry| entry.depth() == 0 || !is_hidden(entry.path()));
+    for entry in entries {
+        let entry = entry.map_err(|e| local_error("scan", root, e))?;
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let Ok(relative) = entry.path().strip_prefix(root) else {
+            continue;
+        };
+        let relative = relative.to_string_lossy().replace('\\', "/");
+        if is_conflict_copy(&relative) {
+            found.push(relative);
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+/// A note in the vault that sync would upload.
+pub struct LocalNote {
+    /// Forward-slash path inside the vault.
+    pub relpath: String,
+    pub path: PathBuf,
+    /// An earlier sync recorded this note. One it has not is new here.
+    pub known_to_sync: bool,
+    /// Its content differs from what the last sync saw. A note sync has never seen is not
+    /// "edited": it is new.
+    pub edited_since_sync: bool,
+}
+
+/// The vault's notes, as sorted by path. Only notes the last sync recorded are hashed. `identity`
+/// is the server and folder being synced with: a record made against another one counts for
+/// nothing, as it does for the sync itself.
+pub fn local_notes(vault: &str, identity: &str) -> Result<Vec<LocalNote>, String> {
+    let root = Path::new(vault);
+    let manifest = baseline_for_endpoint(load_manifest(vault)?, identity);
+    let mut notes = Vec::new();
+    let mut buffer = [0; HASH_BUFFER_SIZE];
+    for entry in WalkDir::new(root) {
+        let entry = entry.map_err(|e| local_error("scan", root, e))?;
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let Ok(relative) = entry.path().strip_prefix(root) else {
+            continue;
+        };
+        let relpath = relative.to_string_lossy().replace('\\', "/");
+        // Notes are the Markdown outside the app's own folder, where attachments live, and
+        // outside the folders the app does not show as notes (`.git`, `node_modules`, ...).
+        if !relpath.ends_with(".md")
+            || relpath.starts_with(".helixnotes/")
+            || !is_synced_relpath(&relpath)
+            || Path::new(&relpath)
+                .components()
+                .any(|part| is_hidden(Path::new(part.as_os_str())))
+        {
+            continue;
+        }
+        let recorded = manifest.files.get(&relpath);
+        let edited_since_sync = match recorded {
+            Some(recorded) => {
+                let hash = fs::File::open(entry.path())
+                    .and_then(|mut file| sha256_reader(&mut file, &mut buffer))
+                    .map_err(|e| local_error("read", entry.path(), e))?;
+                hash != recorded.local_hash
+            }
+            None => false,
+        };
+        notes.push(LocalNote {
+            relpath,
+            path: entry.path().to_path_buf(),
+            known_to_sync: recorded.is_some(),
+            edited_since_sync,
+        });
+    }
+    notes.sort_by(|a, b| a.relpath.cmp(&b.relpath));
+    Ok(notes)
 }
 
 // The note list, search and quick open all go by a note's title, so a conflict copy that only
@@ -969,6 +1200,7 @@ fn remote_changed(old: Option<&ManifestEntry>, fetched_hash: Option<&str>) -> bo
     }
 }
 
+#[cfg(test)]
 fn apply_changes(
     client: &WebdavClient,
     vault: &str,
@@ -977,6 +1209,29 @@ fn apply_changes(
     manifest: &SyncManifest,
     changes: &mut HashMap<PathBuf, &'static str>,
     write_guard: &tokio::sync::Mutex<()>,
+) -> Result<(SyncManifest, SyncSummary), String> {
+    apply_changes_with_events(
+        client,
+        vault,
+        local,
+        remote,
+        manifest,
+        changes,
+        write_guard,
+        &|_| {},
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_changes_with_events(
+    client: &WebdavClient,
+    vault: &str,
+    local: &HashMap<String, LocalFile>,
+    remote: &HashMap<String, RemoteFile>,
+    manifest: &SyncManifest,
+    changes: &mut HashMap<PathBuf, &'static str>,
+    write_guard: &tokio::sync::Mutex<()>,
+    events: &dyn Fn(SyncEvent),
 ) -> Result<(SyncManifest, SyncSummary), String> {
     let vault_path = Path::new(vault);
     let mut new_m = SyncManifest {
@@ -990,8 +1245,13 @@ fn apply_changes(
     keys.extend(local.keys());
     keys.extend(remote.keys());
     keys.extend(manifest.files.keys());
+    events(SyncEvent::Planned { total: keys.len() });
 
-    for key in keys {
+    for (index, key) in keys.into_iter().enumerate() {
+        events(SyncEvent::Checking {
+            index: index + 1,
+            path: key,
+        });
         let l = local.get(key);
         let r = remote.get(key);
         let m = manifest.files.get(key);
@@ -1031,6 +1291,7 @@ fn apply_changes(
                         .files
                         .insert(key.clone(), manifest_entry(lf.hash.clone(), &new_etag));
                     sum.uploaded += 1;
+                    events(SyncEvent::Uploaded(key));
                 } else {
                     let bytes = match remote_bytes {
                         Some(bytes) => bytes,
@@ -1050,6 +1311,7 @@ fn apply_changes(
                         )?;
                         new_m.files.insert(key.clone(), manifest_entry(hash, etag));
                         sum.downloaded += 1;
+                        events(SyncEvent::Downloaded(key));
                     } else {
                         // Keep both, but only replace the canonical note after the
                         // previous local bytes have been safely copied aside.
@@ -1068,6 +1330,7 @@ fn apply_changes(
                             .files
                             .insert(ckey, manifest_entry(sha256_hex(&lbytes), &cetag));
                         sum.conflicts += 1;
+                        events(SyncEvent::Conflict(key));
                     }
                 }
             }
@@ -1079,6 +1342,7 @@ fn apply_changes(
                         .files
                         .insert(key.clone(), manifest_entry(lf.hash.clone(), &etag));
                     sum.uploaded += 1;
+                    events(SyncEvent::Uploaded(key));
                 }
                 Some(me) if me.local_hash != lf.hash => {
                     let bytes = read_scanned_local(lf)?;
@@ -1087,6 +1351,7 @@ fn apply_changes(
                         .files
                         .insert(key.clone(), manifest_entry(lf.hash.clone(), &etag));
                     sum.uploaded += 1;
+                    events(SyncEvent::Uploaded(key));
                 }
                 Some(_) => {
                     let _guard = write_guard.blocking_lock();
@@ -1094,6 +1359,7 @@ fn apply_changes(
                     fs::remove_file(&lf.path).map_err(|e| local_error("delete", &lf.path, e))?;
                     changes.insert(lf.path.clone(), "remove");
                     sum.deleted_local += 1;
+                    events(SyncEvent::DeletedHere(key));
                 }
             },
             (None, Some(remote)) => {
@@ -1116,9 +1382,11 @@ fn apply_changes(
                         manifest_entry(remote_hash.unwrap_or_else(|| sha256_hex(&bytes)), etag),
                     );
                     sum.downloaded += 1;
+                    events(SyncEvent::Downloaded(key));
                 } else {
                     client.delete(key, etag, &remote.last_modified)?;
                     sum.deleted_remote += 1;
+                    events(SyncEvent::DeletedOnServer(key));
                 }
             }
             (None, None) => {}
@@ -1153,6 +1421,24 @@ pub fn sync_vault(
     host: &SyncHost,
     on_applied: impl FnOnce(HashMap<PathBuf, &'static str>),
 ) -> Result<SyncSummary, String> {
+    sync_vault_with_events(vault, cfg, host, &|_| {}, None, None, on_applied)
+}
+
+/// What `sync_vault_with_events` tells its caller once it has the server's listing, before it
+/// looks at the vault: the identity of the server and folder, and the paths of the server's files.
+pub type AfterListing<'a> = &'a dyn Fn(&str, &HashSet<String>);
+
+/// `sync_vault`, also telling `events` what it is doing as it goes, and `after_listing` what the
+/// server holds, in case the caller has something to do to the vault knowing that.
+pub fn sync_vault_with_events(
+    vault: &str,
+    cfg: WebdavConfig,
+    host: &SyncHost,
+    events: &dyn Fn(SyncEvent),
+    deletion_guard: Option<DeletionGuard>,
+    after_listing: Option<AfterListing>,
+    on_applied: impl FnOnce(HashMap<PathBuf, &'static str>),
+) -> Result<SyncSummary, String> {
     use std::sync::atomic::Ordering;
 
     let client = WebdavClient::new(cfg)?;
@@ -1163,6 +1449,10 @@ pub fn sync_vault(
         .into_iter()
         .filter(|(k, _)| is_synced_relpath(k))
         .collect();
+    if let Some(after_listing) = after_listing {
+        let _guard = host.note_save.blocking_lock();
+        after_listing(&client.identity(), &remote.keys().cloned().collect());
+    }
     let (local, manifest) = {
         let _guard = host.note_save.blocking_lock();
         (
@@ -1176,13 +1466,10 @@ pub fn sync_vault(
     // empty, it is almost certainly a listing failure (e.g. a provider whose paths we can't
     // map), not a real mass-deletion - so abort instead of wiping local notes.
     if remote.is_empty() && !manifest.files.is_empty() {
-        return Err(
-            "Sync aborted to protect your notes: the WebDAV server returned an empty file list \
-             even though files were synced before, so no local files were deleted. This usually \
-             means the server reports paths in a format the app can't read yet - please report \
-             your WebDAV provider and folder URL."
-                .to_string(),
-        );
+        return Err(EMPTY_LISTING_STOP.to_string());
+    }
+    if let Some(guard) = &deletion_guard {
+        check_deletions(guard, &manifest, &local, &remote)?;
     }
 
     (host.progress)("syncing");
@@ -1193,7 +1480,7 @@ pub fn sync_vault(
         let _guard = host.note_save.blocking_lock();
         host.importing.store(true, Ordering::Release);
     }
-    let applied = apply_changes(
+    let applied = apply_changes_with_events(
         &client,
         vault,
         &local,
@@ -1201,6 +1488,7 @@ pub fn sync_vault(
         &manifest,
         &mut changes,
         host.note_save,
+        events,
     );
     host.importing.store(false, Ordering::Release);
 
@@ -1476,6 +1764,226 @@ mod tests {
             |setting| listing_client("http://x.test".into(), setting).listing_parallelism;
         assert_eq!(parallelism(0), DEFAULT_LISTING_PARALLELISM);
         assert_eq!(parallelism(1000), MAX_LISTING_PARALLELISM);
+    }
+
+    #[test]
+    fn conflict_copies_are_recognised_by_the_name_sync_gives_them() {
+        let stamp = "2026-10-11 10-00-00";
+        for original in [
+            "Plan.md",
+            "Work/Plan.md",
+            "Work/Plan (conflict 2026-01-01 00-00-00).md",
+        ] {
+            assert!(
+                is_conflict_copy(&conflict_relpath(original, stamp)),
+                "{original}"
+            );
+        }
+        for other in [
+            "Plan.md",
+            "Plan (conflict).md",
+            "Plan (conflict 2026-10-11 10-00-00).txt",
+            "Plan (conflict 2026-10-11 10:00:00).md",
+            "Plan (conflict 2026-10-11 10-00-0x).md",
+            "Plan (conflict 2026-10-11 10-00-00) extra.md",
+        ] {
+            assert!(!is_conflict_copy(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn finding_conflict_copies_skips_the_internal_folder() {
+        let vault = tempfile::tempdir().unwrap();
+        for relpath in [
+            "Plan.md",
+            "Plan (conflict 2026-10-11 10-00-00).md",
+            "Work/Idea (conflict 2026-10-12 11-30-00).md",
+            ".helixnotes/history/Old (conflict 2026-10-11 10-00-00).md",
+        ] {
+            let path = vault.path().join(relpath);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "x").unwrap();
+        }
+        assert_eq!(
+            find_conflict_copies(vault.path().to_str().unwrap()).unwrap(),
+            [
+                "Plan (conflict 2026-10-11 10-00-00).md",
+                "Work/Idea (conflict 2026-10-12 11-30-00).md"
+            ]
+        );
+    }
+
+    #[test]
+    fn local_notes_flag_only_what_changed_since_the_last_sync() {
+        let vault = tempfile::tempdir().unwrap();
+        let root = vault.path().to_str().unwrap();
+        for (relpath, text) in [
+            ("same.md", "a"),
+            ("edited.md", "b2"),
+            ("new.md", "c"),
+            ("Work/deep.md", "d"),
+            ("notes.txt", "x"),
+            (".helixnotes/history/old.md", "h"),
+            (".helixnotes/attachments/pic.md", "p"),
+            (".git/hooks/README.md", "g"),
+            (".obsidian/plugin.md", "o"),
+            ("node_modules/pkg/README.md", "n"),
+            ("Work/assets/diagram.md", "a"),
+        ] {
+            let path = vault.path().join(relpath);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+        let mut recorded = SyncManifest {
+            identity: "server".to_string(),
+            ..SyncManifest::default()
+        };
+        recorded.files.insert(
+            "same.md".to_string(),
+            manifest_entry(sha256_hex(b"a"), "\"1\""),
+        );
+        recorded.files.insert(
+            "edited.md".to_string(),
+            manifest_entry(sha256_hex(b"b"), "\"2\""),
+        );
+        save_manifest(root, &recorded).unwrap();
+
+        let found = local_notes(root, "server").unwrap();
+        let summary: Vec<_> = found
+            .iter()
+            .map(|n| (n.relpath.as_str(), n.known_to_sync, n.edited_since_sync))
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                ("Work/deep.md", false, false),
+                ("edited.md", true, true),
+                ("new.md", false, false),
+                ("same.md", true, false),
+            ]
+        );
+
+        // A record made against another server or folder is no record of this one.
+        let elsewhere = local_notes(root, "another server").unwrap();
+        assert!(elsewhere
+            .iter()
+            .all(|n| !n.known_to_sync && !n.edited_since_sync));
+
+        // A vault no sync has run on knows no note.
+        let fresh = tempfile::tempdir().unwrap();
+        fs::write(fresh.path().join("a.md"), "x").unwrap();
+        let found = local_notes(fresh.path().to_str().unwrap(), "server").unwrap();
+        assert!(!found[0].known_to_sync);
+    }
+
+    /// A manifest of `tracked` files `n0.md`, `n1.md`, ..., and the vault and server as they
+    /// are: `lost_here` of the files are missing from the vault, `lost_there` from the server.
+    fn guard_case(
+        tracked: usize,
+        lost_here: std::ops::Range<usize>,
+        lost_there: std::ops::Range<usize>,
+    ) -> (
+        SyncManifest,
+        HashMap<String, LocalFile>,
+        HashMap<String, RemoteFile>,
+    ) {
+        let mut manifest = SyncManifest::default();
+        let mut local = HashMap::new();
+        let mut remote = HashMap::new();
+        for n in 0..tracked {
+            let key = format!("n{n}.md");
+            manifest.files.insert(
+                key.clone(),
+                ManifestEntry {
+                    local_hash: format!("h{n}"),
+                    remote_etag: format!("\"e{n}\""),
+                    remote_hash: String::new(),
+                },
+            );
+            if !lost_here.contains(&n) {
+                local.insert(
+                    key.clone(),
+                    LocalFile {
+                        hash: format!("h{n}"),
+                        path: PathBuf::from(&key),
+                    },
+                );
+            }
+            if !lost_there.contains(&n) {
+                remote.insert(key, remote_file(&format!("\"e{n}\"")));
+            }
+        }
+        (manifest, local, remote)
+    }
+
+    fn guarded(
+        case: &(
+            SyncManifest,
+            HashMap<String, LocalFile>,
+            HashMap<String, RemoteFile>,
+        ),
+    ) -> Result<(), String> {
+        check_deletions(&DeletionGuard::default(), &case.0, &case.1, &case.2)
+    }
+
+    #[test]
+    fn a_sync_that_would_delete_most_of_the_server_is_refused() {
+        // Everything is gone from the vault: an unmounted drive, a stray `rm -rf`.
+        let error = guarded(&guard_case(20, 0..20, 0..0)).unwrap_err();
+        assert!(error.starts_with(PROTECTED_STOP), "{error}");
+        assert!(error.contains("20 of the 20 files"), "{error}");
+        assert!(error.contains("from the server"), "{error}");
+        assert!(
+            error.contains("for example n0.md, n1.md, n10.md and 17 more"),
+            "{error}"
+        );
+        // The CLI recognises these parts of the message, and cuts the last sentence.
+        assert!(error.contains("missing from this vault"), "{error}");
+        assert!(error.ends_with("allow the deletions."), "{error}");
+        // A fifth of a large vault is already too much; a few notes are not.
+        assert!(guarded(&guard_case(100, 0..20, 0..0)).is_err());
+        assert!(guarded(&guard_case(100, 0..19, 0..0)).is_ok());
+        assert!(guarded(&guard_case(100, 0..4, 0..0)).is_ok());
+        assert!(guarded(&guard_case(20, 0..5, 0..0)).is_err());
+        assert!(guarded(&guard_case(20, 0..4, 0..0)).is_ok());
+    }
+
+    #[test]
+    fn a_small_vault_may_lose_notes_but_not_all_of_them() {
+        assert!(guarded(&guard_case(3, 0..3, 0..0)).is_err());
+        assert!(guarded(&guard_case(3, 0..2, 0..0)).is_ok());
+        assert!(guarded(&guard_case(2, 0..2, 0..0)).is_ok());
+        assert!(guarded(&guard_case(0, 0..0, 0..0)).is_ok());
+    }
+
+    #[test]
+    fn a_sync_that_would_delete_most_of_the_vault_is_refused_too() {
+        let error = guarded(&guard_case(20, 0..0, 0..20)).unwrap_err();
+        assert!(error.starts_with(PROTECTED_STOP), "{error}");
+        assert!(error.contains("files in this vault"), "{error}");
+        assert!(error.contains("missing from the server"), "{error}");
+        assert!(error.ends_with("allow the deletions."), "{error}");
+        assert!(guarded(&guard_case(100, 0..0, 0..19)).is_ok());
+    }
+
+    #[test]
+    fn only_deletions_the_sync_would_really_make_are_counted() {
+        // Missing from the vault, but the server's copy changed since: that is a download.
+        let (manifest, local, mut remote) = guard_case(20, 0..20, 0..0);
+        for etag in remote.values_mut() {
+            *etag = remote_file("\"changed\"");
+        }
+        assert!(check_deletions(&DeletionGuard::default(), &manifest, &local, &remote).is_ok());
+
+        // Missing from the server, but edited here since: that is an upload.
+        let (manifest, mut local, remote) = guard_case(20, 0..0, 0..20);
+        for file in local.values_mut() {
+            file.hash = "edited".to_string();
+        }
+        assert!(check_deletions(&DeletionGuard::default(), &manifest, &local, &remote).is_ok());
+
+        // Missing from both sides: nothing to delete anywhere.
+        assert!(guarded(&guard_case(20, 0..20, 0..20)).is_ok());
     }
 
     #[test]
@@ -1841,6 +2349,52 @@ mod tests {
     }
 
     #[test]
+    fn events_report_the_plan_each_file_looked_at_and_what_was_done() {
+        let vault = tempfile::tempdir().unwrap();
+        fs::write(vault.path().join("gone.md"), "unchanged content").unwrap();
+        let vault_path = vault.path().to_str().unwrap();
+        let local = scan_local(vault_path).unwrap();
+        let manifest = SyncManifest {
+            identity: String::new(),
+            files: HashMap::from([(
+                "gone.md".to_string(),
+                ManifestEntry {
+                    local_hash: local["gone.md"].hash.clone(),
+                    remote_etag: "\"etag\"".to_string(),
+                    remote_hash: String::new(),
+                },
+            )]),
+        };
+        let client = WebdavClient::new(WebdavConfig {
+            url: "http://127.0.0.1:0/".to_string(),
+            username: String::new(),
+            password: String::new(),
+            listing_parallelism: 0,
+        })
+        .unwrap();
+        let seen = std::cell::RefCell::new(Vec::new());
+        apply_changes_with_events(
+            &client,
+            vault_path,
+            &local,
+            &HashMap::new(),
+            &manifest,
+            &mut HashMap::new(),
+            &tokio::sync::Mutex::new(()),
+            &|event| seen.borrow_mut().push(format!("{event:?}")),
+        )
+        .unwrap();
+        assert_eq!(
+            seen.into_inner(),
+            [
+                "Planned { total: 1 }",
+                "Checking { index: 1, path: \"gone.md\" }",
+                "DeletedHere(\"gone.md\")",
+            ]
+        );
+    }
+
+    #[test]
     fn local_download_journal_ignores_identical_bytes_and_preserves_partial_changes() {
         let vault = tempfile::tempdir().unwrap();
         let path = vault.path().join("Notes/note.md");
@@ -2097,7 +2651,7 @@ mod tests {
         assert!(load_manifest(root)
             .err()
             .unwrap()
-            .contains("Invalid sync manifest"));
+            .starts_with(INVALID_MANIFEST));
         fs::write(manifest_path(root), b"{\"files\":{}}").unwrap();
         assert!(scan_local(&vault.path().join("missing").to_string_lossy()).is_err());
         fs::write(vault.path().join("note.md"), b"local").unwrap();
