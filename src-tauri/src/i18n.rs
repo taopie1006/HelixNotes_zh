@@ -43,6 +43,15 @@ fn resolve_tag(tag: &str) -> Option<&'static str> {
             "pt-PT"
         });
     }
+    // Only Simplified Chinese is bundled; Traditional Chinese falls back to English.
+    if base == "zh" {
+        let parts: Vec<&str> = parts.collect();
+        let traditional = !parts.contains(&"hans")
+            && parts
+                .iter()
+                .any(|part| matches!(*part, "hant" | "tw" | "hk" | "mo"));
+        return (!traditional).then_some("zh-CN");
+    }
     supported_languages()
         .iter()
         .find(|code| code.as_str() == base)
@@ -72,6 +81,11 @@ fn catalogs() -> &'static Catalogs {
                 "pt-BR",
                 include_str!("../../src/lib/i18n/locales/pt-BR.json"),
             ),
+            (
+                "zh-CN",
+                include_str!("../../src/lib/i18n/locales/zh-CN.json"),
+            ),
+            ("ja", include_str!("../../src/lib/i18n/locales/ja.json")),
         ]
         .into_iter()
         .map(|(code, source)| {
@@ -143,9 +157,16 @@ mod tests {
             ("pt-AO", "pt-PT"),
             ("pt_BR.UTF-8", "pt-BR"),
             ("pt-Latn-BR", "pt-BR"),
+            ("ja-JP", "ja"),
+            ("zh", "zh-CN"),
+            ("zh_CN.UTF-8", "zh-CN"),
+            ("zh-SG", "zh-CN"),
+            ("zh-Hans-HK", "zh-CN"),
         ] {
             assert_eq!(resolve_tag(tag), Some(expected), "{tag}");
         }
-        assert_eq!(resolve_tag("ja-JP"), None);
+        for tag in ["zh-TW", "zh_HK.UTF-8", "zh-MO", "zh-Hant", "ko-KR"] {
+            assert_eq!(resolve_tag(tag), None, "{tag}");
+        }
     }
 }
