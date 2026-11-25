@@ -10776,6 +10776,14 @@
 		font-weight: 600;
 	}
 
+	/* Optional custom-theme emphasis colors. When a variable is unset the declaration is invalid at
+	   computed-value time and the text simply inherits its color, so themes without them are unchanged. */
+	:global(.tiptap-wrapper .tiptap strong) { color: var(--bold-color); }
+	:global(.tiptap-wrapper .tiptap em) { color: var(--italic-color); }
+	:global(.tiptap-wrapper .tiptap strong em) { color: var(--bold-italic-color, var(--italic-color)); }
+	:global(.tiptap-wrapper .tiptap em strong) { color: var(--bold-italic-color, var(--bold-color)); }
+	:global(.tiptap-wrapper .tiptap a :is(strong, em)) { color: inherit; }
+
 	:global(.tiptap-wrapper .tiptap code) {
 		background: color-mix(in srgb, var(--accent) 8%, var(--bg-tertiary));
 		padding: 2px 6px;
@@ -11840,7 +11848,7 @@
 
 	:global(.tiptap-wrapper .tiptap hr) {
 		border: none;
-		border-top: 1px solid var(--border-color);
+		border-top: 1px solid var(--hr-color, var(--border-color));
 		margin: 1.5em 0;
 	}
 

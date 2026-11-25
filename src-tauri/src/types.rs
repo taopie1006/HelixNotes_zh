@@ -125,6 +125,16 @@ pub struct CustomThemeColors {
     pub text_primary: String,
     pub text_secondary: String,
     pub border_color: String,
+    // Optional, set in the theme JSON only: emphasis and horizontal-rule colors. Unset keeps the
+    // regular text color, and they are omitted on save so older theme files stay unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bold_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub italic_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bold_italic_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hr_color: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -734,5 +744,31 @@ mod startup_view_tests {
         let config: AppConfig = serde_json::from_value(value).unwrap();
 
         assert!(config.scroll_to_change_font_size);
+    }
+
+    #[test]
+    fn custom_theme_emphasis_colors_are_optional_and_round_trip() {
+        let base = serde_json::json!({
+            "bg_primary": "#fff", "bg_secondary": "#fff", "bg_tertiary": "#fff",
+            "bg_hover": "#fff", "bg_active": "#fff", "bg_editor": "#fff",
+            "text_primary": "#000", "text_secondary": "#000", "border_color": "#000"
+        });
+
+        let old: super::CustomThemeColors = serde_json::from_value(base.clone()).unwrap();
+        assert!(old.bold_color.is_none() && old.hr_color.is_none());
+        let saved = serde_json::to_value(&old).unwrap();
+        assert!(
+            saved.get("bold_color").is_none(),
+            "unset colors must not be written"
+        );
+
+        let mut with_colors = base;
+        with_colors["bold_color"] = "#c34043".into();
+        with_colors["italic_color"] = "#4e87ab".into();
+        with_colors["bold_italic_color"] = "#957fb8".into();
+        with_colors["hr_color"] = "#54546d".into();
+        let parsed: super::CustomThemeColors = serde_json::from_value(with_colors.clone()).unwrap();
+        assert_eq!(parsed.bold_color.as_deref(), Some("#c34043"));
+        assert_eq!(serde_json::to_value(&parsed).unwrap(), with_colors);
     }
 }

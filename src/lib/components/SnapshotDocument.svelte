@@ -405,7 +405,12 @@
 	.snapshot-body :global(h4), .snapshot-body :global(h5), .snapshot-body :global(h6) { margin: 0.9em 0 0.4em; }
 	.snapshot-body :global(h1), .snapshot-body :global(h2), .snapshot-body :global(h3) { line-height: 1.3; }
 	.snapshot-body > :global(:first-child) { margin-top: 0; }
-	.snapshot-body :global(strong) { font-weight: 600; }
+	.snapshot-body :global(strong) { font-weight: 600; color: var(--bold-color); }
+	.snapshot-body :global(em) { color: var(--italic-color); }
+	.snapshot-body :global(strong em) { color: var(--bold-italic-color, var(--italic-color)); }
+	.snapshot-body :global(em strong) { color: var(--bold-italic-color, var(--bold-color)); }
+	.snapshot-body :global(a :is(strong, em)) { color: inherit; }
+	.snapshot-body :global(hr) { border-color: var(--hr-color); }
 	.snapshot-body :global(a) { color: var(--text-accent); text-decoration: underline; }
 	.snapshot-body :global(blockquote) { border-left: 3px solid var(--accent); padding-left: 16px; margin: 1em 0; color: var(--text-secondary); }
 	.snapshot-body :global(code), .snapshot-body :global(kbd), .snapshot-body :global(pre) { font-family: var(--font-mono, monospace); }

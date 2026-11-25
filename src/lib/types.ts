@@ -91,6 +91,11 @@ export interface CustomThemeColors {
   text_primary: string;
   text_secondary: string;
   border_color: string;
+  // Optional, JSON-only: colors for bold, italic, bold-italic text and horizontal rules.
+  bold_color?: string;
+  italic_color?: string;
+  bold_italic_color?: string;
+  hr_color?: string;
 }
 
 export interface CustomTheme {
