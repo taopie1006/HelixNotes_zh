@@ -37,7 +37,14 @@ export function previewSpans(state: EditorState, visible: readonly { from: numbe
 		from: state.doc.lineAt(range.from).from,
 		to: state.doc.lineAt(range.to).to,
 	}));
-	const active = (from: number, to: number) => (!state.readOnly || composing) && selected.some(range => from <= range.to && to >= range.from);
+	const editing = !state.readOnly || composing;
+	// Block syntax (headings, list markers, quotes, rules, code fences) reveals for the whole line.
+	const active = (from: number, to: number) => editing && selected.some(range => from <= range.to && to >= range.from);
+	// Inline syntax (emphasis, code spans, links, images) reveals only where the caret or selection
+	// touches it, so editing a plain word does not expose nearby URLs or formatting marks.
+	const touched = (from: number, to: number) => editing && state.selection.ranges.some(range => from <= range.to && to >= range.from);
+	// Lines of a code block being edited keep their syntax colours; every other line renders.
+	const editingCode: { from: number; to: number }[] = [];
 	const shown = (from: number, to: number) => visible.some(range => from <= range.to && to >= range.from);
 	const add = (span: PreviewSpan) => {
 		if (!shown(span.from, span.to)) return;
@@ -56,14 +63,6 @@ export function previewSpans(state: EditorState, visible: readonly { from: numbe
 			}
 		}
 	};
-	for (const range of visible) {
-		let line = state.doc.lineAt(range.from);
-		while (line.from <= range.to) {
-			if (!active(line.from, line.to)) add({ from: line.from, to: line.from, kind: 'line', className: 'lp-rendered' });
-			if (line.to >= state.doc.length) break;
-			line = state.doc.lineAt(line.to + 1);
-		}
-	}
 	for (const range of visible) syntaxTree(state).iterate({ from: range.from, to: range.to, enter(ref) {
 		const node = ref.node;
 		const { from, to, name } = node;
@@ -76,6 +75,7 @@ export function previewSpans(state: EditorState, visible: readonly { from: numbe
 		}
 		if (name === 'FencedCode' || name === 'CodeBlock') {
 			lines(from, to, 'lp-code-block');
+			if (active(from, to)) editingCode.push({ from, to });
 			if (name === 'FencedCode' && !active(from, to)) {
 				for (const mark of node.getChildren('CodeMark')) {
 					const line = state.doc.lineAt(mark.from);
@@ -97,7 +97,7 @@ export function previewSpans(state: EditorState, visible: readonly { from: numbe
 		if (name === 'StrongEmphasis' || name === 'Emphasis' || name === 'Strikethrough' || name === 'InlineCode') {
 			const className = ({ StrongEmphasis: 'lp-strong', Emphasis: 'lp-emphasis', Strikethrough: 'lp-strike', InlineCode: 'lp-inline-code' })[name]!;
 			add({ from, to, kind: 'mark', className });
-			if (!active(from, to)) for (const mark of node.getChildren(name === 'InlineCode' ? 'CodeMark' : name === 'Strikethrough' ? 'StrikethroughMark' : 'EmphasisMark')) hide(mark.from, mark.to);
+			if (!touched(from, to)) for (const mark of node.getChildren(name === 'InlineCode' ? 'CodeMark' : name === 'Strikethrough' ? 'StrikethroughMark' : 'EmphasisMark')) hide(mark.from, mark.to);
 			if (name === 'InlineCode') return false;
 		}
 		if (name === 'Blockquote') lines(from, to, 'lp-quote');
@@ -128,7 +128,7 @@ export function previewSpans(state: EditorState, visible: readonly { from: numbe
 			if (!href) return false;
 			const marks = node.getChildren('LinkMark');
 			const close = marks.find(mark => state.sliceDoc(mark.from, mark.to) === ']');
-			if (!close || active(from, to)) return false;
+			if (!close || touched(from, to)) return false;
 			if (name === 'Image') {
 				if (state.doc.lineAt(from).number !== state.doc.lineAt(to).number || /^mailto:/i.test(href)) return false;
 				add({ from, to, kind: 'image', href, label: state.sliceDoc(from + 2, close.from) });
@@ -139,6 +139,15 @@ export function previewSpans(state: EditorState, visible: readonly { from: numbe
 			add({ from: from + 1, to: close.from, kind: 'mark', className: 'lp-link', href });
 		}
 	} });
+	for (const range of visible) {
+		let line = state.doc.lineAt(range.from);
+		while (line.from <= range.to) {
+			const inEditedCode = editingCode.some(block => line.from <= block.to && line.to >= block.from);
+			if (!inEditedCode) add({ from: line.from, to: line.from, kind: 'line', className: 'lp-rendered' });
+			if (line.to >= state.doc.length) break;
+			line = state.doc.lineAt(line.to + 1);
+		}
+	}
 	return spans;
 }
 
@@ -266,8 +275,9 @@ export function livePreview(options: LivePreviewOptions = {}): Extension {
 			event.preventDefault(); options.openLink(href); return true;
 		},
 	}), EditorView.theme({
-		'&': { fontFamily: 'var(--editor-font-family, sans-serif)' },
-		'.cm-scroller': { fontFamily: 'var(--editor-font-family, sans-serif)' },
+		// Same prose font as Rich Text (see --editor-prose-font); code spans and blocks stay monospace.
+		'&': { fontFamily: 'var(--editor-prose-font, sans-serif)' },
+		'.cm-scroller': { fontFamily: 'var(--editor-prose-font, sans-serif)' },
 		'.cm-line': { lineHeight: 'var(--editor-line-height, 1.6)' },
 		'.lp-rendered span': { color: 'inherit' },
 		'.lp-rendered .lp-link, .lp-rendered .lp-link span': { color: 'var(--accent)' },
