@@ -1,11 +1,12 @@
-//! Tiling window manager detection, used to hide HelixNotes' own minimize/maximize/close
-//! buttons where the window manager arranges and closes windows itself (Hyprland, Sway, i3...).
+//! Which of HelixNotes' own window buttons to show. Under a tiling window manager (Hyprland,
+//! Sway, i3...) minimize and maximize do nothing: there is no minimized state, and setups like
+//! Omarchy ignore maximize requests. Close still works, so only close is kept there.
 //!
-//! Desktop environments must stay unchanged, so this only answers `true` on a positive match:
-//! - `HELIXNOTES_WINDOW_CONTROLS=show|hide` overrides detection (for Flatpak:
+//! Desktop environments must stay unchanged, so anything but a positive match keeps all three:
+//! - `HELIXNOTES_WINDOW_CONTROLS=show|close|hide` overrides detection (for Flatpak:
 //!   `flatpak override --user --env=HELIXNOTES_WINDOW_CONTROLS=show com.helixnotes.HelixNotes`).
 //! - Otherwise, when `XDG_CURRENT_DESKTOP` is set, it alone decides: a known tiling window manager
-//!   hides the buttons; GNOME, KDE, XFCE, COSMIC and anything unknown keep them.
+//!   shows close only; GNOME, KDE, XFCE, COSMIC and anything unknown keep all three.
 //! - Only when no desktop is named do the window managers' own IPC sockets count.
 
 /// `XDG_CURRENT_DESKTOP` entries of tiling window managers (compared case-insensitively).
@@ -37,13 +38,37 @@ const TILING_SOCKETS: &[&str] = &[
 
 pub const OVERRIDE_VAR: &str = "HELIXNOTES_WINDOW_CONTROLS";
 
-/// Whether the app's own window buttons should be hidden in this session.
-pub fn hide_window_controls() -> bool {
-    cfg!(target_os = "linux") && hide_for_env(|name| std::env::var(name).ok())
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowControls {
+    /// Minimize, maximize and close.
+    All,
+    /// Close only.
+    Close,
+    /// No buttons.
+    None,
+}
+
+impl WindowControls {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            WindowControls::All => "all",
+            WindowControls::Close => "close",
+            WindowControls::None => "none",
+        }
+    }
+}
+
+/// The app's own window buttons for this session.
+pub fn window_controls() -> WindowControls {
+    if cfg!(target_os = "linux") {
+        controls_for_env(|name| std::env::var(name).ok())
+    } else {
+        WindowControls::All
+    }
 }
 
 /// Pure decision over an environment lookup, so it can be tested on every platform.
-pub fn hide_for_env(get: impl Fn(&str) -> Option<String>) -> bool {
+pub fn controls_for_env(get: impl Fn(&str) -> Option<String>) -> WindowControls {
     let value = |name: &str| {
         get(name)
             .map(|v| v.trim().to_owned())
@@ -53,45 +78,55 @@ pub fn hide_for_env(get: impl Fn(&str) -> Option<String>) -> bool {
         .map(|v| v.to_ascii_lowercase())
         .as_deref()
     {
-        Some("show") => return false,
-        Some("hide") => return true,
+        Some("show" | "all") => return WindowControls::All,
+        Some("close") => return WindowControls::Close,
+        Some("hide" | "none") => return WindowControls::None,
         _ => {}
     }
-    if let Some(desktops) = value("XDG_CURRENT_DESKTOP") {
-        return desktops.split(':').any(|desktop| {
-            TILING_DESKTOPS.contains(&desktop.trim().to_ascii_lowercase().as_str())
-        });
+    let tiling = match value("XDG_CURRENT_DESKTOP") {
+        Some(desktops) => desktops
+            .split(':')
+            .any(|desktop| TILING_DESKTOPS.contains(&desktop.trim().to_ascii_lowercase().as_str())),
+        None => TILING_SOCKETS.iter().any(|name| value(name).is_some()),
+    };
+    if tiling {
+        WindowControls::Close
+    } else {
+        WindowControls::All
     }
-    TILING_SOCKETS.iter().any(|name| value(name).is_some())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::hide_for_env;
+    use super::{controls_for_env, WindowControls};
 
-    fn hides(vars: &[(&str, &str)]) -> bool {
-        hide_for_env(|name| {
+    fn controls(vars: &[(&str, &str)]) -> WindowControls {
+        controls_for_env(|name| {
             vars.iter()
                 .find(|(key, _)| *key == name)
                 .map(|(_, value)| value.to_string())
         })
     }
 
-    #[test]
-    fn tiling_window_managers_hide_the_buttons() {
-        assert!(hides(&[
-            ("XDG_CURRENT_DESKTOP", "Hyprland"),
-            ("HYPRLAND_INSTANCE_SIGNATURE", "abc")
-        ]));
-        assert!(hides(&[("XDG_CURRENT_DESKTOP", "sway")]));
-        assert!(hides(&[("XDG_CURRENT_DESKTOP", "i3")]));
-        assert!(hides(&[("XDG_CURRENT_DESKTOP", "niri")]));
-        assert!(hides(&[("XDG_CURRENT_DESKTOP", "wlroots:river")]));
+    fn close_only(vars: &[(&str, &str)]) -> bool {
+        controls(vars) == WindowControls::Close
     }
 
     #[test]
-    fn desktop_environments_and_unknown_sessions_keep_the_buttons() {
-        assert!(!hides(&[]));
+    fn tiling_window_managers_keep_only_close() {
+        assert!(close_only(&[
+            ("XDG_CURRENT_DESKTOP", "Hyprland"),
+            ("HYPRLAND_INSTANCE_SIGNATURE", "abc")
+        ]));
+        assert!(close_only(&[("XDG_CURRENT_DESKTOP", "sway")]));
+        assert!(close_only(&[("XDG_CURRENT_DESKTOP", "i3")]));
+        assert!(close_only(&[("XDG_CURRENT_DESKTOP", "niri")]));
+        assert!(close_only(&[("XDG_CURRENT_DESKTOP", "wlroots:river")]));
+    }
+
+    #[test]
+    fn desktop_environments_and_unknown_sessions_keep_all_buttons() {
+        assert!(!close_only(&[]));
         for desktop in [
             "GNOME",
             "KDE",
@@ -107,18 +142,21 @@ mod tests {
             "Deepin",
             "something-new",
         ] {
-            assert!(!hides(&[("XDG_CURRENT_DESKTOP", desktop)]), "{desktop}");
+            assert!(
+                !close_only(&[("XDG_CURRENT_DESKTOP", desktop)]),
+                "{desktop}"
+            );
         }
     }
 
     #[test]
     fn a_named_desktop_wins_over_leftover_window_manager_sockets() {
         // e.g. I3SOCK exported into the systemd user environment, then logging into GNOME.
-        assert!(!hides(&[
+        assert!(!close_only(&[
             ("XDG_CURRENT_DESKTOP", "GNOME"),
             ("I3SOCK", "/run/user/1000/i3/ipc")
         ]));
-        assert!(!hides(&[
+        assert!(!close_only(&[
             ("XDG_CURRENT_DESKTOP", "KDE"),
             ("HYPRLAND_INSTANCE_SIGNATURE", "abc")
         ]));
@@ -126,32 +164,35 @@ mod tests {
 
     #[test]
     fn sockets_count_only_when_no_desktop_is_named() {
-        assert!(hides(&[("SWAYSOCK", "/run/user/1000/sway-ipc.sock")]));
-        assert!(hides(&[("I3SOCK", "/run/user/1000/i3/ipc")]));
-        assert!(hides(&[
+        assert!(close_only(&[("SWAYSOCK", "/run/user/1000/sway-ipc.sock")]));
+        assert!(close_only(&[("I3SOCK", "/run/user/1000/i3/ipc")]));
+        assert!(close_only(&[
             ("XDG_CURRENT_DESKTOP", " "),
             ("NIRI_SOCKET", "/run/user/1000/niri.sock")
         ]));
-        assert!(!hides(&[("SWAYSOCK", "")]));
+        assert!(!close_only(&[("SWAYSOCK", "")]));
     }
 
     #[test]
     fn the_override_wins_both_ways() {
-        assert!(!hides(&[
-            ("XDG_CURRENT_DESKTOP", "Hyprland"),
-            ("HELIXNOTES_WINDOW_CONTROLS", "show")
-        ]));
-        assert!(hides(&[
-            ("XDG_CURRENT_DESKTOP", "GNOME"),
-            ("HELIXNOTES_WINDOW_CONTROLS", "HIDE")
-        ]));
-        assert!(hides(&[
-            ("XDG_CURRENT_DESKTOP", "Hyprland"),
-            ("HELIXNOTES_WINDOW_CONTROLS", "auto")
-        ]));
-        assert!(!hides(&[
-            ("XDG_CURRENT_DESKTOP", "GNOME"),
-            ("HELIXNOTES_WINDOW_CONTROLS", "bogus")
-        ]));
+        let hyprland = ("XDG_CURRENT_DESKTOP", "Hyprland");
+        let gnome = ("XDG_CURRENT_DESKTOP", "GNOME");
+        let set = |v| ("HELIXNOTES_WINDOW_CONTROLS", v);
+        assert_eq!(controls(&[hyprland, set("show")]), WindowControls::All);
+        assert_eq!(controls(&[hyprland, set("all")]), WindowControls::All);
+        assert_eq!(controls(&[hyprland, set("HIDE")]), WindowControls::None);
+        assert_eq!(controls(&[hyprland, set("none")]), WindowControls::None);
+        assert_eq!(controls(&[gnome, set("close")]), WindowControls::Close);
+        assert_eq!(controls(&[gnome, set("hide")]), WindowControls::None);
+        // Unknown values fall back to detection.
+        assert_eq!(controls(&[hyprland, set("auto")]), WindowControls::Close);
+        assert_eq!(controls(&[gnome, set("bogus")]), WindowControls::All);
+    }
+
+    #[test]
+    fn values_match_the_frontend() {
+        assert_eq!(WindowControls::All.as_str(), "all");
+        assert_eq!(WindowControls::Close.as_str(), "close");
+        assert_eq!(WindowControls::None.as_str(), "none");
     }
 }

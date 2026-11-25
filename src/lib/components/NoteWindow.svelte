@@ -17,7 +17,7 @@
 	} from '$lib/stores/app';
 	import { completeWindowClose, cancelWindowClose, getTagStyles, readNote } from '$lib/api';
 	import { keybindings, matchAction } from '$lib/keybindings';
-	import { hideWindowControls, isMobile } from '$lib/platform';
+	import { isMobile, showCloseButton, showMinMaxButtons } from '$lib/platform';
 	import type { FileEvent } from '$lib/types';
 	import { isCurrentVaultEvent } from '$lib/utils/note-list-updates';
 	import { beginNoteNavigation, isCurrentNoteNavigation, cancelNoteNavigation } from '$lib/utils/note-navigation';
@@ -283,8 +283,9 @@
 				</svg>
 			</button>
 		</div>
-		{#if !isMac && !hideWindowControls}
+		{#if !isMac && showCloseButton}
 		<div class="titlebar-controls">
+			{#if showMinMaxButtons}
 			<button class="titlebar-btn" onclick={() => appWindow.minimize()} title={$ui("ui.minimize")}>
 				<svg width="10" height="10" viewBox="0 0 10 10">
 					<line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
@@ -302,6 +303,7 @@
 					</svg>
 				{/if}
 			</button>
+			{/if}
 			<button class="titlebar-btn titlebar-close" onclick={() => appWindow.close()} title={$ui("ui.close")}>
 				<svg width="10" height="10" viewBox="0 0 10 10">
 					<line x1="1.5" y1="1.5" x2="8.5" y2="8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />

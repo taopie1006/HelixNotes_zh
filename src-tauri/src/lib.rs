@@ -44,14 +44,14 @@ pub fn run() {
     let app_state = AppState::new(config);
 
     // Inject the compile-time platform so the frontend never sniffs the (sometimes
-    // mobile-looking) WebKitGTK user-agent. (#63) `tiling` hides the app's own window buttons
-    // under tiling window managers, decided before the first paint so they never flash.
+    // mobile-looking) WebKitGTK user-agent. (#63) `windowControls` picks the app's own window
+    // buttons (close only under tiling window managers), decided before the first paint.
     let platform_init = format!(
-        "window.__HELIX_PLATFORM__={{mobile:{},android:{},ios:{},tiling:{}}};",
+        "window.__HELIX_PLATFORM__={{mobile:{},android:{},ios:{},windowControls:\"{}\"}};",
         cfg!(mobile),
         cfg!(target_os = "android"),
         cfg!(target_os = "ios"),
-        window_manager::hide_window_controls(),
+        window_manager::window_controls().as_str(),
     );
 
     let mut builder = tauri::Builder::default()
