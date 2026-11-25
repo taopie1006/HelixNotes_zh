@@ -160,6 +160,13 @@
 							</svg>
 							{$ui("ui.helixnotes_com")}
 						</button>
+						<button class="info-link" title={$ui("ui.contact_by_email")} aria-label="{$ui("ui.contact_by_email")}: {$ui("ui.info_helixnotes_com")}" onclick={() => openLink('mailto:info@helixnotes.com')}>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<rect x="3" y="5" width="18" height="14" rx="2" />
+								<path d="M3 7l9 6 9-6" />
+							</svg>
+							{$ui("ui.info_helixnotes_com")}
+						</button>
 					</div>
 				{:else}
 					<div class="shortcuts-section">
