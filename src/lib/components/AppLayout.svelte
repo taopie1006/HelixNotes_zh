@@ -89,7 +89,7 @@
 		localStorage.setItem('helix-tablet-nav-hidden', hidden ? '1' : '0');
 	}
 	import { openVault, restoreExternalVault, loadVaultState, saveVaultState, readNote, deleteNote, createDailyNote, createBackup, getPendingOpenFile, ackPendingOpenFile, addQuickAccess, removeQuickAccess, getQuickAccess, setTheme, syncNow, setTaskDone, setTaskPriority, setTaskDue } from '$lib/api';
-	import { darkThemes, isAndroid, isMobile as isMobileTarget } from '$lib/platform';
+	import { darkThemes, hideWindowControls, isAndroid, isMobile as isMobileTarget } from '$lib/platform';
 	import { openNoteWindow } from '$lib/utils/window';
 	import { normalizeStartupView, resolveStartupTarget } from '$lib/utils/startup-view';
 	import { isCurrentVaultEvent, sameNoteTags, updateNoteList } from '$lib/utils/note-list-updates';
@@ -1550,7 +1550,7 @@
 							{/if}
 						</svg>
 					</button>
-					{#if !isMac}
+					{#if !isMac && !hideWindowControls}
 					<button class="focus-btn" onmousedown={(e) => e.stopPropagation()} onclick={() => appWindow.minimize()} title={$ui("ui.minimize")}>
 						<svg width="10" height="10" viewBox="0 0 10 10"><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
 					</button>

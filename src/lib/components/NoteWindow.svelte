@@ -17,7 +17,7 @@
 	} from '$lib/stores/app';
 	import { completeWindowClose, cancelWindowClose, getTagStyles, readNote } from '$lib/api';
 	import { keybindings, matchAction } from '$lib/keybindings';
-	import { isMobile } from '$lib/platform';
+	import { hideWindowControls, isMobile } from '$lib/platform';
 	import type { FileEvent } from '$lib/types';
 	import { isCurrentVaultEvent } from '$lib/utils/note-list-updates';
 	import { beginNoteNavigation, isCurrentNoteNavigation, cancelNoteNavigation } from '$lib/utils/note-navigation';
@@ -283,7 +283,7 @@
 				</svg>
 			</button>
 		</div>
-		{#if !isMac}
+		{#if !isMac && !hideWindowControls}
 		<div class="titlebar-controls">
 			<button class="titlebar-btn" onclick={() => appWindow.minimize()} title={$ui("ui.minimize")}>
 				<svg width="10" height="10" viewBox="0 0 10 10">

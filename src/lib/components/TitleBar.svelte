@@ -8,6 +8,7 @@
 	import { activeVaultIdentity, type VaultSwitchResult } from '$lib/utils/vault-switch';
 	import type { VaultConfig } from '$lib/types';
 	import { isTrashedNote } from '$lib/utils/paths';
+	import { hideWindowControls } from '$lib/platform';
 
 	let {
 		onNewNote = () => {},
@@ -81,7 +82,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="titlebar" class:macos={isMac} onmousedown={handleMouseDown}>
+<div class="titlebar" class:macos={isMac} class:no-window-controls={hideWindowControls} onmousedown={handleMouseDown}>
 	<div class="titlebar-brand">
 		<svg width="18" height="18" viewBox="0 0 48 48" fill="none">
 			<rect width="48" height="48" rx="12" fill="var(--accent)" />
@@ -148,7 +149,7 @@
 			{$ui("ui.new_note_4ef4ae")}
 		</button>
 	</div>
-	{#if !isMac}
+	{#if !isMac && !hideWindowControls}
 	<div class="titlebar-controls">
 		<button class="titlebar-btn" onclick={minimize} title={$ui("ui.minimize")}>
 			<svg width="10" height="10" viewBox="0 0 10 10">
@@ -326,6 +327,11 @@
 		.titlebar-vault-switcher { max-width: 130px; }
 	}
 	/* macOS: add left padding for native traffic light buttons */
+	/* Without window buttons, mirror the brand's left padding. */
+	.titlebar.no-window-controls .titlebar-actions {
+		margin-right: 14px;
+	}
+
 	.titlebar.macos .titlebar-brand {
 		padding-left: 78px;
 	}

@@ -6,7 +6,7 @@
 	import { documentDir } from '@tauri-apps/api/path';
 	import { chooseExternalVault, completeWindowClose, getAppConfig, openVault, removeVault, restoreExternalVault } from '$lib/api';
 	import { appConfig, vaultReady } from '$lib/stores/app';
-	import { isAndroid, isIOS, isMobile } from '$lib/platform';
+	import { hideWindowControls, isAndroid, isIOS, isMobile } from '$lib/platform';
 	import type { VaultConfig } from '$lib/types';
 
 	let { initialError = '' }: { initialError?: string } = $props();
@@ -187,7 +187,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="vault-picker" class:mobile={isMobile} onmousedown={(e) => { if (!isMobile && !(e.target as HTMLElement).closest('button, .picker-card')) appWindow.startDragging(); }}>
-	{#if !isMobile}
+	{#if !isMobile && !hideWindowControls}
 	<div class="window-controls">
 		<button class="window-close" onclick={() => appWindow.close()} title={$ui("ui.close")}>
 			<svg width="10" height="10" viewBox="0 0 10 10">
