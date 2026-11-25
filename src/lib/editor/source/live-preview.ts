@@ -2,6 +2,7 @@ import { EditorSelection, EditorState, type Extension, type Range } from '@codem
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
 import MarkdownIt from 'markdown-it';
+import { slashCommands } from './slash-commands.ts';
 
 export interface LivePreviewOptions {
 	resolveImage?: (href: string) => string;
@@ -10,6 +11,8 @@ export interface LivePreviewOptions {
 	imageLabel?: string;
 	/** Re-resolve assets after note/vault changes, even if the Markdown is identical. */
 	context?: string;
+	/** Translates catalog keys for the "/" command menu. */
+	translate?: (key: string) => string;
 }
 
 export type PreviewSpan = {
@@ -258,7 +261,7 @@ export function livePreview(options: LivePreviewOptions = {}): Extension {
 			this.atomic = this.decorations.update({ filter: (_from, _to, decoration) => !!decoration.spec.liveAtomic });
 		}
 	}, { decorations: value => value.decorations, provide: plugin => EditorView.atomicRanges.of(view => view.plugin(plugin)?.atomic ?? Decoration.none) });
-	return [plugin, EditorView.domEventHandlers({
+	return [plugin, slashCommands(options.translate), EditorView.domEventHandlers({
 		mousedown(event) {
 			// Handle before CM moves the caret and reveals (removes) the decorated link.
 			const link = (event.target as Element).closest?.('[data-preview-href]');

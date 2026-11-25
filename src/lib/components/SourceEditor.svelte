@@ -38,7 +38,8 @@
 	$effect(() => {
 		const enabled = preview && visible;
 		const options = { resolveImage, openLink, context,
-			checkboxLabel: $ui('livePreview.toggleTask'), imageLabel: $ui('livePreview.editImage') };
+			checkboxLabel: $ui('livePreview.toggleTask'), imageLabel: $ui('livePreview.editImage'),
+			translate: $ui as (key: string) => string };
 		// Renderer callbacks must not subscribe this effect to unrelated note/config stores.
 		untrack(() => controller.setLivePreview(enabled, options));
 	});
