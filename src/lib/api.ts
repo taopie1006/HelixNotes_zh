@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type { Language } from './i18n/core';
 import type { EditorMode } from './editor/mode';
 import type { ExternalNoteReference } from "./editor/externalNote";
@@ -299,8 +299,46 @@ export async function saveVaultState(vaultPath: string, vaultState: VaultState):
   return invoke("save_vault_state", { vaultPath, vaultState });
 }
 
+// The native clipboard can be unreachable from a sandbox: Hyprland hides the Wayland
+// data-control protocol from Flatpak apps, and arboard's X11 fallback has no display there.
+// The webview's own clipboard uses the regular Wayland protocol, so each copy falls back to it.
+// Native stays first, so platforms where it works are unchanged.
+async function withWebviewClipboardFallback(native: () => Promise<void>, webview: () => Promise<void>): Promise<void> {
+  try {
+    await native();
+  } catch (nativeError) {
+    try {
+      await webview();
+    } catch {
+      throw nativeError;
+    }
+  }
+}
+
+async function writePngToWebviewClipboard(png: Blob): Promise<void> {
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+}
+
+async function imageFileToPng(path: string): Promise<Blob> {
+  const response = await fetch(convertFileSrc(path));
+  if (!response.ok) throw new Error(`Could not read image (${response.status})`);
+  const blob = await response.blob();
+  if (blob.type === "image/png") return blob;
+  const bitmap = await createImageBitmap(blob);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(png => (png ? resolve(png) : reject(new Error("Could not encode image"))), "image/png"));
+}
+
 export async function copyTextToClipboard(text: string): Promise<void> {
-  return invoke("copy_text_to_clipboard", { text });
+  return withWebviewClipboardFallback(
+    () => invoke("copy_text_to_clipboard", { text }),
+    () => navigator.clipboard.writeText(text),
+  );
 }
 
 export async function readClipboardImage(): Promise<number[]> {
@@ -317,7 +355,10 @@ export async function readClipboardContents(): Promise<ClipboardContents> {
 }
 
 export async function copyImageToClipboard(path: string): Promise<void> {
-  return invoke("copy_image_to_clipboard", { path });
+  return withWebviewClipboardFallback(
+    () => invoke("copy_image_to_clipboard", { path }),
+    async () => writePngToWebviewClipboard(await imageFileToPng(path)),
+  );
 }
 
 export async function saveImage(vaultPath: string, name: string, data: number[]): Promise<string> {
@@ -500,7 +541,10 @@ export async function writeBytesTo(
 }
 
 export async function copyPngToClipboard(data: Uint8Array): Promise<void> {
-  return invoke("copy_png_to_clipboard", { data: Array.from(data) });
+  return withWebviewClipboardFallback(
+    () => invoke("copy_png_to_clipboard", { data: Array.from(data) }),
+    () => writePngToWebviewClipboard(new Blob([new Uint8Array(data)], { type: "image/png" })),
+  );
 }
 
 // ── Backup ──
