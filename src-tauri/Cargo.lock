@@ -1942,7 +1942,6 @@ dependencies = [
  "chrono",
  "clap",
  "ctrlc",
- "fs4",
  "helix-sync",
  "indicatif",
  "libc",
@@ -1960,6 +1959,7 @@ name = "helix-sync"
 version = "0.0.0"
 dependencies = [
  "chrono",
+ "fs4",
  "gray_matter",
  "log",
  "quick-xml",

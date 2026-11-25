@@ -28,6 +28,15 @@ helixnotes-cli forget                  # forget the sync record: the next sync m
 helixnotes-cli test                    # check the URL and login
 ```
 
+### Already syncing this vault in the desktop app?
+
+Nothing changes for the app: its WebDAV settings stay where they are, and it keeps syncing as before. To sync the same vault with the CLI as well (or instead):
+
+1. Use the **same vault folder, server URL and username** as in the app's Settings → Sync. The sync record in `.helixnotes/sync_state.json` belongs to that server and user, so the CLI carries on from the app's last sync: nothing is downloaded again and no conflict copies appear. A different URL or user starts a fresh merge, which deletes nothing.
+2. The CLI does not read the app's settings. Put the password (or app password) in a file only you can read and pass `--password-file`, or let `init --password-stdin` store it in `.helixnotes/password`. `init` refuses to overwrite an existing `.env`; `--force` replaces it.
+3. The app and the CLI **take turns**. Both lock `.helixnotes/sync.lock` while syncing: a CLI sync that finds the app syncing exits with 3 and does nothing, and the app waits up to 30 seconds for a CLI sync to finish (otherwise its next sync tries again). On a file system that cannot lock, the app syncs as it always has, while the CLI refuses with an error.
+4. To let the CLI do all the syncing, turn sync off for that vault in the app. To go back, turn it on again: the app also carries on from the shared record.
+
 ### Which vault
 
 A command works on `--vault` (or `HELIXNOTES_VAULT`) if you give one, and otherwise on **the current folder, if it is a vault's root** (it has a `.helixnotes` folder). Nothing is searched for further up: from `~/notes/Work` you must say `--vault ~/notes`. That is deliberate. A sync uploads and deletes, so which folder it works on is never a guess.

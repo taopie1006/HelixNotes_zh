@@ -21,6 +21,8 @@ use walkdir::WalkDir;
 
 #[cfg(test)]
 mod daily_template_tests;
+#[cfg(test)]
+mod lock_tests;
 
 /// The vault's daily-note template; the only Markdown file under `.helixnotes/` that syncs.
 /// The app re-exports this as `vault::daily_template::RELATIVE_PATH`.
@@ -320,6 +322,74 @@ fn baseline_for_endpoint(manifest: SyncManifest, identity: &str) -> SyncManifest
             files: HashMap::new(),
         }
     }
+}
+
+// ───────────────────────── vault lock ─────────────────────────
+
+/// File in `.helixnotes/` that the app and helixnotes-cli lock while syncing a vault, so two
+/// processes never sync one vault at once. It is local-only, like the rest of that folder.
+pub const SYNC_LOCK_FILE: &str = "sync.lock";
+
+/// Held for the length of a sync; dropping it releases the lock (so does the process ending).
+#[derive(Debug)]
+pub struct VaultSyncLock {
+    _file: fs::File,
+}
+
+#[derive(Debug)]
+pub enum SyncLockError {
+    /// Another process (the app or helixnotes-cli) is syncing this vault.
+    Busy,
+    /// The lock could not be taken at all: no `.helixnotes` folder, or a file system that
+    /// cannot lock (some network and FUSE mounts).
+    Unavailable(String),
+}
+
+pub fn sync_lock_path(vault: &str) -> PathBuf {
+    helixnotes_dir(vault).join(SYNC_LOCK_FILE)
+}
+
+/// Try once to take the vault's sync lock. Never creates `.helixnotes`, so a lock cannot turn a
+/// folder into a vault.
+pub fn try_lock_vault_sync(vault: &str) -> Result<VaultSyncLock, SyncLockError> {
+    use fs4::FileExt;
+    let dir = helixnotes_dir(vault);
+    if !dir.is_dir() {
+        return Err(SyncLockError::Unavailable(format!(
+            "{} does not exist",
+            dir.display()
+        )));
+    }
+    let path = dir.join(SYNC_LOCK_FILE);
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+        .map_err(|e| SyncLockError::Unavailable(format!("Cannot open {}: {e}", path.display())))?;
+    match file.try_lock_exclusive() {
+        Ok(()) => Ok(VaultSyncLock { _file: file }),
+        Err(e) if lock_is_contended(&e) => Err(SyncLockError::Busy),
+        Err(e) => Err(SyncLockError::Unavailable(format!(
+            "Cannot lock {}: {e}",
+            path.display()
+        ))),
+    }
+}
+
+/// Whether another process holds the vault's sync lock right now.
+pub fn vault_sync_running(vault: &str) -> bool {
+    use fs4::FileExt;
+    // Closing the file again releases the lock if this call took it.
+    fs::File::open(sync_lock_path(vault)).is_ok_and(|file| {
+        file.try_lock_exclusive()
+            .is_err_and(|e| lock_is_contended(&e))
+    })
+}
+
+fn lock_is_contended(error: &io::Error) -> bool {
+    error.kind() == io::ErrorKind::WouldBlock
+        || error.raw_os_error() == fs4::lock_contended_error().raw_os_error()
 }
 
 // ───────────────────────── helpers ─────────────────────────

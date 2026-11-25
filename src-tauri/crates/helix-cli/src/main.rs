@@ -10,11 +10,11 @@ mod progress;
 mod report;
 
 use clap::{Args, Parser, Subcommand};
-use fs4::FileExt;
 use helix_sync::sync::{
     find_conflict_copies, forget_baseline, sync_vault_with_events, test_connection, DeletionGuard,
     SyncHost, SyncSummary, WebdavConfig, EMPTY_LISTING_STOP, INVALID_MANIFEST, PROTECTED_STOP,
 };
+use helix_sync::sync::{try_lock_vault_sync, vault_sync_running, SyncLockError, VaultSyncLock};
 use helix_sync::vault::operations::{helixnotes_dir, replace_file_atomically};
 use progress::Reporter;
 use serde::{Deserialize, Serialize};
@@ -795,49 +795,28 @@ If it should already hold your notes, check that the drive is mounted and that -
     )))
 }
 
-fn lock_path(vault: &Path) -> PathBuf {
-    helixnotes_dir(&vault.to_string_lossy()).join("cli.lock")
-}
-
-/// Only one sync may run on a vault at a time; a second `helixnotes-cli` (a cron job during
-/// `--watch`, say) stops here instead of racing the first.
-fn lock_vault(vault: &Path) -> Result<Option<fs::File>, Failure> {
+/// Only one sync may run on a vault at a time, across helixnotes-cli and the desktop app: a
+/// second sync (a cron job during `--watch`, say, or the app) stops here instead of racing the
+/// first. The lock lives in the engine so the app takes the same one.
+fn lock_vault(vault: &Path) -> Result<Option<VaultSyncLock>, Failure> {
     // No `.helixnotes`, no sync can be running, and a lock must not make the folder a vault.
     if !has_marker(vault) {
         return Ok(None);
     }
-    let path = lock_path(vault);
-    let file = fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(&path)
-        .map_err(|e| format!("Cannot open {}: {e}", path.display()))?;
-    file.try_lock_exclusive().map_err(|e| {
-        if lock_is_held_by_another(&e) {
-            Failure::Locked("Another helixnotes-cli is already syncing this vault".to_string())
-        } else {
-            // Some file systems (network and FUSE mounts) cannot lock at all: say so, instead of
-            // calling it "busy" and having a scheduler retry for ever.
-            Failure::Other(format!("Cannot lock {}: {e}", path.display()))
-        }
-    })?;
-    Ok(Some(file))
-}
-
-/// Whether a failed lock attempt means another process holds it, rather than a file system
-/// that cannot lock.
-fn lock_is_held_by_another(error: &std::io::Error) -> bool {
-    error.kind() == std::io::ErrorKind::WouldBlock
-        || error.raw_os_error() == fs4::lock_contended_error().raw_os_error()
+    match try_lock_vault_sync(&vault.to_string_lossy()) {
+        Ok(lock) => Ok(Some(lock)),
+        Err(SyncLockError::Busy) => Err(Failure::Locked(
+            "Another sync is already running on this vault (helixnotes-cli or the HelixNotes app)"
+                .to_string(),
+        )),
+        // Some file systems (network and FUSE mounts) cannot lock at all: say so, instead of
+        // calling it "busy" and having a scheduler retry for ever.
+        Err(SyncLockError::Unavailable(message)) => Err(Failure::Other(message)),
+    }
 }
 
 fn is_syncing(vault: &Path) -> bool {
-    // Closing the file again releases the lock if this call took it.
-    fs::File::open(lock_path(vault)).is_ok_and(|file| {
-        file.try_lock_exclusive()
-            .is_err_and(|e| lock_is_held_by_another(&e))
-    })
+    vault_sync_running(&vault.to_string_lossy())
 }
 
 fn sync_once(

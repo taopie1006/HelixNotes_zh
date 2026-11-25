@@ -21,6 +21,7 @@ walkdir = "2"
 chrono = { version = "0.4", features = ["serde"] }
 gray_matter = "0.2"
 sha2 = "0.10"
+fs4 = "0.8"
 quick-xml = "0.41"
 urlencoding = "2"
 tokio = { version = "1", features = ["sync"] }
