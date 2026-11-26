@@ -48,16 +48,23 @@ test('system locale matches all supported languages, Portuguese regions and orde
     ['de_AT.UTF-8', 'de'], ['es-MX', 'es'], ['fr-CA', 'fr'], ['it-CH', 'it'],
     ['pt', 'pt-PT'], ['pt-PT', 'pt-PT'], ['pt-AO', 'pt-PT'], ['pt-MZ', 'pt-PT'],
     ['pt_BR.UTF-8', 'pt-BR'], ['pt-Latn-BR', 'pt-BR'], ['pt-BR-u-ca-gregory', 'pt-BR'],
+    ['ja-JP', 'ja'], ['zh', 'zh-CN'], ['zh_CN.UTF-8', 'zh-CN'], ['zh-SG', 'zh-CN'],
+    ['zh-Hans', 'zh-CN'], ['zh-Hans-HK', 'zh-CN'],
   ]) assert.equal(resolveLocale('system', [tag]), expected, tag);
-  assert.equal(resolveLocale('system', ['ja-JP', 'nl-NL', 'en-GB']), 'nl');
-  assert.equal(resolveLocale('system', ['ja-JP']), 'en');
+  // Traditional Chinese is not bundled: use the next preference, never Simplified.
+  for (const tag of ['zh-TW', 'zh_HK.UTF-8', 'zh-MO', 'zh-Hant', 'zh-Hant-TW']) {
+    assert.equal(resolveLocale('system', [tag]), 'en', tag);
+    assert.equal(resolveLocale('system', [tag, 'ja-JP']), 'ja', tag);
+  }
+  assert.equal(resolveLocale('system', ['ko-KR', 'nl-NL', 'en-GB']), 'nl');
+  assert.equal(resolveLocale('system', ['ko-KR']), 'en');
   assert.equal(resolveLocale('system', []), 'en');
   for (const code of Object.keys(catalogs)) {
     assert.equal(normalizeLanguage(code), code);
     assert.equal(resolveLocale(code, ['ru-RU']), code, 'explicit setting overrides OS');
   }
   assert.equal(normalizeLanguage('pt-br'), 'pt-BR');
-  for (const invalid of [null, undefined, '', 'ja', 'constructor', '__proto__', 42, {}]) assert.equal(normalizeLanguage(invalid), 'system');
+  for (const invalid of [null, undefined, '', 'ko', 'zh-TW', 'constructor', '__proto__', 42, {}]) assert.equal(normalizeLanguage(invalid), 'system');
 });
 
 test('language autonyms and native catalogs stay in sync with the shared registry', async () => {
@@ -65,7 +72,7 @@ test('language autonyms and native catalogs stay in sync with the shared registr
   assert.deepEqual([...codes].sort(), Object.keys(catalogs).sort());
   assert.equal(new Set(codes).size, codes.length);
   assert.deepEqual(codes.slice(0, 2), ['en', 'ru']);
-  for (const code of ['nl', 'de', 'es', 'fr', 'it', 'pt-PT', 'pt-BR']) assert.ok(codes.includes(code), code);
+  for (const code of ['nl', 'de', 'es', 'fr', 'it', 'pt-PT', 'pt-BR', 'zh-CN', 'ja']) assert.ok(codes.includes(code), code);
   assert.equal(languageOptions.find(option => option.code === 'pt-PT').name, 'Português (Portugal)');
   assert.equal(languageOptions.find(option => option.code === 'pt-BR').name, 'Português (Brasil)');
   const native = await readFile(new URL('../src-tauri/src/i18n.rs', import.meta.url), 'utf8');

@@ -1,8 +1,8 @@
 # Interface translations
 
-English (`locales/en.json`) is the reference catalog. The app also bundles Russian, Dutch, German, Spanish, French, Italian, Portuguese (Portugal) and Portuguese (Brazil). All work offline. Settings → General → Language lists their native names from `languages.json`, alongside System default.
+English (`locales/en.json`) is the reference catalog. The app also bundles Russian, Dutch, German, Spanish, French, Italian, Portuguese (Portugal), Portuguese (Brazil), Simplified Chinese and Japanese. All work offline. Settings → General → Language lists their native names from `languages.json`, alongside System default.
 
-System language detection matches regional variants such as `nl-BE`, `de-AT`, `es-MX` and `fr-CA`. Portuguese keeps its regional distinction: `pt-BR` selects Brazil; bare `pt` and other Portuguese regions select Portugal. An explicit preference overrides the system language. Unsupported system languages fall back to English.
+System language detection matches regional variants such as `nl-BE`, `de-AT`, `es-MX` and `fr-CA`. Portuguese keeps its regional distinction: `pt-BR` selects Brazil; bare `pt` and other Portuguese regions select Portugal. An explicit preference overrides the system language. Chinese system languages select Simplified Chinese unless they name Traditional Chinese (`zh-Hant`, `zh-TW`, `zh-HK`, `zh-MO`); those are not bundled and move on to the next system language. Unsupported system languages fall back to English.
 
 Community contributors can follow the [translation guide](../../../docs/translations/README.md) and attach a JSON file to a GitLab issue without changing application code.
 
