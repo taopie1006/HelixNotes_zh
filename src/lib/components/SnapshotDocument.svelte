@@ -392,7 +392,7 @@
 		max-width: 100%;
 		padding: 16px;
 		color: var(--text-primary);
-		font-family: var(--editor-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+		font-family: var(--editor-prose-font);
 		font-size: var(--editor-font-size, 14px);
 		line-height: var(--editor-line-height, 1.65);
 		user-select: text;

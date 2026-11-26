@@ -128,3 +128,52 @@ test('keyboard menu works at phone width and large notes remain virtualized', as
 	expect(await page.locator('.cm-line').count()).toBeLessThan(200);
 	expect((await snapshot(page)).edits).toBe(0);
 });
+
+test('"/" menu inserts Markdown with the keyboard and by tapping, and stays closed where it does not belong', async ({ page }, testInfo) => {
+	const typeAtEnd = async (text: string) => {
+		await page.evaluate(() => { const f = (window as any).previewFixture; f.select(f.snapshot().text.length); });
+		await page.keyboard.type(text);
+	};
+	const menu = page.locator('.lp-slash-menu');
+	// CodeMirror ignores keys for a moment after the list changes so fast typing never picks an item.
+	const settle = () => page.waitForTimeout(150);
+	await typeAtEnd('\n/h');
+	await expect(menu).toBeVisible();
+	await expect(menu.getByRole('option').first()).toContainText('/h1');
+	await settle();
+	await page.keyboard.press('ArrowDown');
+	await expect(menu.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
+	await settle();
+	await page.keyboard.press('Enter');
+	await expect(menu).toBeHidden();
+	expect((await snapshot(page)).text).toMatch(/\n## $/);
+	await page.keyboard.type('Plan /todo');
+	await expect(menu).toBeVisible();
+	await page.screenshot({ path: testInfo.outputPath('slash-menu-desktop.png') });
+	await settle();
+	await page.keyboard.press('Enter');
+	expect((await snapshot(page)).text).toMatch(/\n- \[ \] Plan$/);
+
+	await typeAtEnd(' and/or');
+	await expect(menu).toBeHidden();
+	await typeAtEnd(' /zzz');
+	await expect(menu).toBeHidden();
+	expect((await snapshot(page)).text).toMatch(/ and\/or \/zzz$/);
+	await page.keyboard.type(' /bold');
+	await expect(menu).toBeVisible();
+	await settle();
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeHidden();
+	expect((await snapshot(page)).text).toMatch(/ \/bold$/);
+
+	await page.setViewportSize({ width: 390, height: 760 });
+	await typeAtEnd('\n/div');
+	await expect(menu).toBeVisible();
+	await settle();
+	await menu.getByRole('option', { name: /\/divider/ }).tap().catch(() => menu.getByRole('option', { name: /\/divider/ }).click());
+	expect((await snapshot(page)).text).toMatch(/\n---\n$/);
+
+	await page.evaluate(() => (window as any).previewFixture.readOnly(true));
+	await typeAtEnd('/h');
+	await expect(menu).toBeHidden();
+});

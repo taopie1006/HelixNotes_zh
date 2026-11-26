@@ -39,6 +39,27 @@ test('all selected lines reveal syntax, including backwards and multiple Unicode
   assert.deepEqual(previewSpans(c.state, undefined, true).filter(span => span.kind === 'hide').map(span => c.state.sliceDoc(span.from, span.to)), hide);
 });
 
+test('inline syntax reveals only where the caret touches it; block syntax still reveals per line', () => {
+  const c = fixture('# Title **bold**\n\nplain word **bold** and [link](https://example.com) here');
+  const line3 = c.state.doc.line(3).from;
+  const hiddenOn = (lineNo) => previewSpans(c.state).filter(span => span.kind === 'hide' && c.state.doc.lineAt(span.from).number === lineNo).map(span => c.state.sliceDoc(span.from, span.to));
+  c.select(line3 + 2); // inside "plain"
+  assert.deepEqual(hiddenOn(3), ['**', '**', '[', '](https://example.com)'], 'untouched inline syntax stays rendered on the caret line');
+  c.select(line3 + 15); // inside "bold"
+  assert.deepEqual(hiddenOn(3), ['[', '](https://example.com)'], 'only the touched emphasis reveals');
+  c.select(2); // heading line, on the title word
+  assert.deepEqual(hiddenOn(1), ['**', '**'], 'heading marker reveals for the line; untouched emphasis stays rendered');
+});
+
+test('rendered lines keep plain colours, except a code block being edited', () => {
+  const c = fixture('**bold**\n\n```js\nconst a = 1;\n```');
+  const rendered = () => previewSpans(c.state).filter(span => span.className === 'lp-rendered').map(span => c.state.doc.lineAt(span.from).number);
+  c.select(3);
+  assert.ok(rendered().includes(1), 'the caret line still renders');
+  c.select(c.state.doc.line(4).from + 2);
+  assert.ok(!rendered().includes(4) && !rendered().includes(3), 'edited code block keeps syntax colours');
+});
+
 test('fenced literal Markdown is not interpreted and fences reveal together while editing the block', () => {
   const c = fixture('```md\n**not bold**\n![not an image](x.png)\n```');
   assert.ok(!previewSpans(c.state).some(span => ['image', 'checkbox'].includes(span.kind) || span.className === 'lp-strong'));

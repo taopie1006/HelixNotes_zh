@@ -10723,7 +10723,7 @@
 		min-height: 100%;
 		user-select: text;
 		font-size: var(--editor-font-size, 14px);
-		font-family: var(--editor-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+		font-family: var(--editor-prose-font);
 		overflow: hidden;
 	}
 
