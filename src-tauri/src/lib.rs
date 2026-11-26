@@ -12,6 +12,7 @@ mod state;
 mod sync;
 mod types;
 mod vault;
+mod window_manager;
 
 use state::AppState;
 #[allow(unused_imports)]
@@ -43,12 +44,14 @@ pub fn run() {
     let app_state = AppState::new(config);
 
     // Inject the compile-time platform so the frontend never sniffs the (sometimes
-    // mobile-looking) WebKitGTK user-agent. (#63)
+    // mobile-looking) WebKitGTK user-agent. (#63) `windowControls` picks the app's own window
+    // buttons (close only under tiling window managers), decided before the first paint.
     let platform_init = format!(
-        "window.__HELIX_PLATFORM__={{mobile:{},android:{},ios:{}}};",
+        "window.__HELIX_PLATFORM__={{mobile:{},android:{},ios:{},windowControls:\"{}\"}};",
         cfg!(mobile),
         cfg!(target_os = "android"),
         cfg!(target_os = "ios"),
+        window_manager::window_controls().as_str(),
     );
 
     let mut builder = tauri::Builder::default()

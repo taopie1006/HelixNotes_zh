@@ -145,6 +145,31 @@ test('a long current name fits the real title bar at a narrow desktop width', as
 	expect(await page.locator('.titlebar').evaluate(element=>element.scrollWidth)).toBeLessThanOrEqual(640);
 });
 
+test('a tiling window manager keeps only close; desktops keep all three; hide removes them all', async ({ page }, testInfo) => {
+	const buttons=(name:string)=>page.getByRole('button',{name,exact:true});
+	const load=async(windowControls:string)=>{
+		await page.addInitScript(mode=>Object.assign(window,{__HELIX_PLATFORM__:{mobile:false,android:false,ios:false,windowControls:mode}}),windowControls);
+		await page.reload(); await expect(page.locator('.cm-editor')).toBeVisible();
+	};
+	await page.locator('.titlebar').screenshot({path:testInfo.outputPath('titlebar-desktop.png')});
+	for (const name of ['Minimize','Maximize','Close']) await expect(buttons(name)).toBeVisible();
+
+	await load('close');
+	for (const name of ['Minimize','Maximize']) await expect(buttons(name)).toHaveCount(0);
+	await expect(buttons('Close')).toBeVisible();
+	await page.locator('.titlebar').screenshot({path:testInfo.outputPath('titlebar-tiling.png')});
+	await page.setViewportSize({width:640,height:640});
+	await expect(page.getByRole('button',{name:/Switch vault:/})).toBeVisible();
+	const close=await buttons('Close').boundingBox();
+	expect(close!.x+close!.width).toBeLessThanOrEqual(640);
+	expect(await page.locator('.titlebar').evaluate(element=>element.scrollWidth)).toBeLessThanOrEqual(640);
+
+	await load('none');
+	for (const name of ['Minimize','Maximize','Close']) await expect(buttons(name)).toHaveCount(0);
+	await page.locator('.titlebar').screenshot({path:testInfo.outputPath('titlebar-none.png')});
+	expect(await page.locator('.titlebar').evaluate(element=>element.scrollWidth)).toBeLessThanOrEqual(640);
+});
+
 test.describe('mobile vault selection',()=>{
 	test.use({hasTouch:true,viewport:{width:390,height:844}});
 	for(const platform of [{name:'Android',android:true,ios:false},{name:'iOS',android:false,ios:true}]){
