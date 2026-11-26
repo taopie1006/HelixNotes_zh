@@ -26,13 +26,15 @@
           inherit pname version;
           src = ./.;
 
-          cargoHash = "sha256-P0iXImWYKYPxVj7q2JSuDmd8JvjcKW4DzFUzXeUQZPk=C";
+          # Crates come straight from Cargo.lock, so releases need no Rust hash bump.
+          cargoLock.lockFile = ./src-tauri/Cargo.lock;
 
           pnpmDeps = pkgs.fetchPnpmDeps {
             inherit pname version;
             src = ./.;
             fetcherVersion = 4;
-            hash = "sha256-odUNKO2D50DG+VpuoTEo5FLMYy5pQSHQBtfHJrhJt78=";
+            # Changes whenever pnpm-lock.yaml does: run packaging/nix/update-pnpm-hash.sh.
+            hash = "sha256-iYyTATpiVf4/xkCmB3wjIcR71L2nMAqZuNJ6tlpb9qI=";
           };
 
           nativeBuildInputs = with pkgs; [
