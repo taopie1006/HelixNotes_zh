@@ -1,10 +1,9 @@
-use super::{conflict_copy, is_synced_relpath, scan_local};
-use crate::vault::daily_template as template;
+use super::{conflict_copy, is_synced_relpath, scan_local, DAILY_TEMPLATE_RELPATH};
 use std::fs;
 
 #[test]
 fn sync_includes_only_the_designated_template_metadata_file() {
-    assert!(is_synced_relpath(template::RELATIVE_PATH));
+    assert!(is_synced_relpath(DAILY_TEMPLATE_RELPATH));
     for path in [
         ".helixnotes/history/daily-template.md",
         ".helixnotes/daily-template.json",
@@ -15,12 +14,17 @@ fn sync_includes_only_the_designated_template_metadata_file() {
     }
     let dir = tempfile::tempdir().unwrap();
     let vault = dir.path().to_str().unwrap();
-    template::set(vault, Some("{{date}}\n- [ ] Task"), None).unwrap();
+    fs::create_dir_all(dir.path().join(".helixnotes")).unwrap();
+    fs::write(
+        dir.path().join(DAILY_TEMPLATE_RELPATH),
+        "{{date}}\n- [ ] Task",
+    )
+    .unwrap();
     fs::write(dir.path().join(".helixnotes/private.md"), "Private").unwrap();
     fs::write(dir.path().join("Note.md"), "Note").unwrap();
     let files = scan_local(vault).unwrap();
     assert_eq!(files.len(), 2);
-    assert!(files.contains_key(template::RELATIVE_PATH));
+    assert!(files.contains_key(DAILY_TEMPLATE_RELPATH));
     assert!(files.contains_key("Note.md"));
 }
 
