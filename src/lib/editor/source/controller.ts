@@ -61,8 +61,11 @@ const sourceTheme = EditorView.theme({
 	'.cm-placeholder': { color: 'var(--text-secondary)' },
 });
 const sourceSyntax = HighlightStyle.define([
-	{ tag: [tags.heading, tags.strong], color: 'var(--accent)' },
-	{ tag: [tags.link, tags.url, tags.emphasis], color: 'color-mix(in srgb, var(--accent) 78%, var(--text-primary))' },
+	{ tag: tags.heading, color: 'var(--accent)' },
+	{ tag: tags.strong, color: 'var(--bold-color, var(--accent))' },
+	{ tag: [tags.link, tags.url], color: 'color-mix(in srgb, var(--accent) 78%, var(--text-primary))' },
+	{ tag: tags.emphasis, color: 'var(--italic-color, color-mix(in srgb, var(--accent) 78%, var(--text-primary)))' },
+	{ tag: tags.contentSeparator, color: 'var(--hr-color)' },
 	{ tag: [tags.processingInstruction, tags.list, tags.meta], color: 'var(--success)' },
 	{ tag: [tags.quote, tags.monospace, tags.comment], color: 'var(--text-secondary)' },
 ]);

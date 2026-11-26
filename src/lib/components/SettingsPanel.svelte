@@ -18,6 +18,7 @@
 	import { applyUiScale, defaultUiScale, uiScalePresets } from '$lib/ui-scale';
 	import { openUrl } from '$lib/api';
 	import type { OrphanAttachment } from '$lib/api';
+	import { applyCustomThemeVars, clearCustomThemeVars } from '$lib/utils/custom-theme';
 	import type { ImportResult, BackupEntry, CustomTheme, CustomThemeColors, StartupView, VaultStats } from '$lib/types';
 	import { normalizeStartupView } from '$lib/utils/startup-view';
 
@@ -808,41 +809,20 @@
 	function previewCustomTheme() {
 		if (!customThemeEditing) return;
 		const root = document.documentElement;
-		root.style.setProperty('--bg-primary', customThemeEditing.colors.bg_primary);
-		root.style.setProperty('--bg-secondary', customThemeEditing.colors.bg_secondary);
-		root.style.setProperty('--bg-tertiary', customThemeEditing.colors.bg_tertiary);
-		root.style.setProperty('--bg-hover', customThemeEditing.colors.bg_hover);
-		root.style.setProperty('--bg-active', customThemeEditing.colors.bg_active);
-		root.style.setProperty('--bg-editor', customThemeEditing.colors.bg_editor);
-		root.style.setProperty('--text-primary', customThemeEditing.colors.text_primary);
-		root.style.setProperty('--text-secondary', customThemeEditing.colors.text_secondary);
-		root.style.setProperty('--border-color', customThemeEditing.colors.border_color);
-		root.style.setProperty('--border-light', customThemeEditing.colors.border_color);
-		root.style.setProperty('--text-tertiary', customThemeEditing.colors.text_secondary);
+		applyCustomThemeVars(root, customThemeEditing);
 		root.classList.toggle('dark', customThemeEditing.is_dark);
 	}
 
 	function restoreCurrentTheme() {
 		const root = document.documentElement;
-		const varsToClear = ['--bg-primary','--bg-secondary','--bg-tertiary','--bg-hover','--bg-active','--bg-editor','--text-primary','--text-secondary','--border-color','--border-light','--text-tertiary'];
 		root.classList.remove('dark');
 		root.removeAttribute('data-theme');
-		for (const v of varsToClear) root.style.removeProperty(v);
+		clearCustomThemeVars(root);
 		const namedThemes = ['solarized-light','solarized-dark','catppuccin','nord','tokyo-night','github-light','github-dark','dracula','blueberry','forest-green','gruvbox','midnight-tide','cherry-blossom','synthwave','ember','moonlit','light-coffee','dark-coffee','cotton-candy','crimson','cloud','peach','material-dark','material-light','monokai','rose-pine','everforest','horizon','cyberpunk','black','one-dark','matrix','amber-crt','sepia','deep-ocean','sandstone','lavender','graphite','nebula','wine','jade'];
 		if ($resolvedTheme.startsWith('custom-')) {
 			const ct = $customThemes.find(c => c.id === $resolvedTheme);
 			if (ct) {
-				root.style.setProperty('--bg-primary', ct.colors.bg_primary);
-				root.style.setProperty('--bg-secondary', ct.colors.bg_secondary);
-				root.style.setProperty('--bg-tertiary', ct.colors.bg_tertiary);
-				root.style.setProperty('--bg-hover', ct.colors.bg_hover);
-				root.style.setProperty('--bg-active', ct.colors.bg_active);
-				root.style.setProperty('--bg-editor', ct.colors.bg_editor);
-				root.style.setProperty('--text-primary', ct.colors.text_primary);
-				root.style.setProperty('--text-secondary', ct.colors.text_secondary);
-				root.style.setProperty('--border-color', ct.colors.border_color);
-				root.style.setProperty('--border-light', ct.colors.border_color);
-				root.style.setProperty('--text-tertiary', ct.colors.text_secondary);
+				applyCustomThemeVars(root, ct);
 				if (ct.is_dark) root.classList.add('dark');
 			}
 		} else if (namedThemes.includes($resolvedTheme)) {
