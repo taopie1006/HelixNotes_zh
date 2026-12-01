@@ -9,35 +9,36 @@
 [![Website](https://img.shields.io/badge/web-helixnotes.com-purple)](https://helixnotes.com)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS%20%7C%20Android-lightgrey)]()
 
-A local markdown note-taking app built with Tauri, SvelteKit, and Rust.
+基于 Tauri、SvelteKit 与 Rust 构建的本地 Markdown 笔记应用。
 
-Your notes are stored as standard Markdown files on your local filesystem.
-No cloud, no lock-in.
+笔记以标准 Markdown 文件的形式保存在你自己的文件系统里。没有云端，也没有格式锁定。
 
-## Download (v1.3.8)
+## 下载（v1.3.8）
+
+> 以下发行版由上游官方提供，**不含本分支的繁体中文界面**。要用中文版，请拉取本仓库后自行打包，见[从源码构建](#从源码构建)。
 
 ### Linux
 
 #### Flatpak
 
-Install from the signed ArkHost repository:
+从已签名的 ArkHost 仓库安装：
 
 ```bash
 flatpak install --user https://repo.arkhost.com/flatpak/HelixNotes.flatpakref
 flatpak run com.helixnotes.HelixNotes
 ```
 
-Install [Flatpak](https://flatpak.org/setup/) first if it is not already available on your system.
+如果系统尚未安装 [Flatpak](https://flatpak.org/setup/)，请先安装。
 
 #### AppImage
 
-The AppImage works only on Fedora 43+, Arch Linux, and openSUSE Tumbleweed (x86_64).
+AppImage 仅适用于 Fedora 43+、Arch Linux 与 openSUSE Tumbleweed（x86_64）。
 
-[Download AppImage](https://download.helixnotes.com/releases/v1.3.8/HelixNotes_1.3.8_amd64.AppImage)
+[下载 AppImage](https://download.helixnotes.com/releases/v1.3.8/HelixNotes_1.3.8_amd64.AppImage)
 
-#### Distro-specific packages
+#### 各发行版安装包
 
-##### Fedora 43+ (DNF)
+##### Fedora 43+（DNF）
 
 ```bash
 sudo dnf config-manager addrepo \
@@ -45,19 +46,19 @@ sudo dnf config-manager addrepo \
 sudo dnf install helix-notes
 ```
 
-##### Debian / Ubuntu / Mint (APT)
+##### Debian / Ubuntu / Mint（APT）
 
 ```bash
 curl -fsSL https://repo.arkhost.com/gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/arkhost.gpg && echo "deb [signed-by=/usr/share/keyrings/arkhost.gpg arch=amd64] https://repo.arkhost.com stable main" | sudo tee /etc/apt/sources.list.d/helixnotes.list && sudo apt update && sudo apt install helix-notes
 ```
 
-##### Arch / Manjaro (AUR)
+##### Arch / Manjaro（AUR）
 
 ```bash
 yay -S helixnotes-appimage-bin
 ```
 
-##### Solus (EOPKG)
+##### Solus（EOPKG）
 
 ```bash
 sudo eopkg it helixnotes
@@ -121,24 +122,24 @@ sudo eopkg it helixnotes
 ```
 </details>
 
-#### Manual package downloads
+#### 手动下载安装包
 
-- [.deb](https://download.helixnotes.com/releases/v1.3.8/HelixNotes_1.3.8_amd64.deb) (Ubuntu 22.04+)
+- [.deb](https://download.helixnotes.com/releases/v1.3.8/HelixNotes_1.3.8_amd64.deb)（Ubuntu 22.04+）
 - [.rpm](https://download.helixnotes.com/releases/v1.3.8/HelixNotes-1.3.8-1.x86_64.rpm)
 
 ### Windows
 
-[Download Installer](https://download.helixnotes.com/releases/v1.3.8/HelixNotes_1.3.8_x64-setup.exe) (Windows 10/11)
+[下载安装程序](https://download.helixnotes.com/releases/v1.3.8/HelixNotes_1.3.8_x64-setup.exe)（Windows 10/11）
 
-### macOS (v1.3.6)
+### macOS（v1.3.6）
 
-The macOS 1.3.8 release is delayed. Version 1.3.6 remains available below.
+macOS 的 1.3.8 版本发布延迟，目前仍提供 1.3.6 版本。
 
-[Download .dmg (Apple Silicon)](https://download.helixnotes.com/releases/v1.3.6/HelixNotes_1.3.6_aarch64.dmg) (M-series Macs)
+[下载 .dmg（Apple Silicon）](https://download.helixnotes.com/releases/v1.3.6/HelixNotes_1.3.6_aarch64.dmg)（M 系 Mac）
 
-[Download .dmg (Intel)](https://download.helixnotes.com/releases/v1.3.6/HelixNotes_1.3.6_x64.dmg)
+[下载 .dmg（Intel）](https://download.helixnotes.com/releases/v1.3.6/HelixNotes_1.3.6_x64.dmg)
 
-The Apple Silicon build is signed and notarized by Apple. The Intel build may still trigger a Gatekeeper warning. If macOS reports that the Intel build is damaged, run this once after installing or updating it:
+Apple Silicon 版本已由 Apple 签名并公证。Intel 版本仍可能触发 Gatekeeper 警告。如果 macOS 提示 Intel 版本已损坏，请在安装或更新后执行一次：
 
 ```bash
 xattr -cr /Applications/HelixNotes.app
@@ -146,112 +147,112 @@ xattr -cr /Applications/HelixNotes.app
 
 ### Android
 
-[Download APK](https://download.helixnotes.com/releases/v1.3.8/HelixNotes_1.3.8_android.apk)
+[下载 APK](https://download.helixnotes.com/releases/v1.3.8/HelixNotes_1.3.8_android.apk)
 
 ---
 
-All releases: [gitlab.com/ArkHost/HelixNotes/-/releases](https://gitlab.com/ArkHost/HelixNotes/-/releases)
+全部版本：[gitlab.com/ArkHost/HelixNotes/-/releases](https://gitlab.com/ArkHost/HelixNotes/-/releases)
 
-## Features
+## 功能特性
 
-- Markdown editor with toolbar, slash commands, source mode, code highlighting, Find and Replace
-- Side-by-side image grids, image reordering and hover text
-- **Tasks view**: aggregate `- [ ]` checklists from across all notes, set priority and due dates, filter Today or Overdue tasks, work in a list or a calendar (drag a task to reschedule)
-- `[[Wiki-links]]` and graph view
-- Full-text search (Tantivy), CJK-aware for Chinese, Japanese, and Korean
-- Outline panel, daily notes with calendar view, tags with autocomplete, drag-and-drop
-- Live KaTeX math editor (`/math`, `/imath`) with modal preview, double-click to edit
-- Mermaid diagrams (opt-in render, copy as PNG, save as PNG/SVG)
-- Encrypted secret blocks (`/secret`) stored as portable `helix-secret` markdown fences
-- Insert date/time (`/date`, `/time`, `/now`) with 12-hour or 24-hour timestamps, color swatches (`/color`), configurable week start
-- Manual notebook sorting (drag to reorder above, into, or below)
-- External `.md` viewer mode with import-to-vault flow
-- PDF preview, Obsidian import, "Show in File Manager"
-- [Editable Live preview](docs/live-preview.md) alongside rich text and Markdown source, with one compact editor-mode selector and a three-button new-note preference
-- [Quick vault switching](docs/vault-switching.md) on desktop and mobile, with saved-vault paths, Add vault and Manage Vaults
-- AI writing tools (Ollama / OpenAI-compatible / Anthropic / OpenAI)
-- [Provider model discovery and opt-in image input](docs/ai-models-and-images.md)
-- **Optional WebDAV sync** to your own server (Nextcloud, ownCloud, a NAS): manual or automatic, with keep-both conflict copies
-- Version history with main-area diffs and rendered read-only snapshots, automatic backups
-- Multi-window, file associations, focus mode, view mode
-- Themes (light, dark, and built-in palettes), accent colors, fonts including bundled Ubuntu and Ubuntu Mono, 80-200% interface scale
-- [Daily-note templates](docs/daily-note-templates.md), with per-vault Markdown import/editing and date/title placeholders, applied only to new notes
-- Interface languages: English, Russian, Dutch, German, Spanish, French, Italian, Portuguese (Portugal) and Portuguese (Brazil), with live switching
-- [Desktop MCP integration](docs/mcp.md) in Settings, with a packaged helper, per-vault read-only access and opt-in native note editing; no Node.js installation required
-- Local plain-text files, no company cloud
+- 带工具栏、斜杠命令、源码模式、代码高亮与查找替换的 Markdown 编辑器
+- 并排图片网格，支持图片重排与悬停文字
+- **任务视图**：汇总所有笔记中的 `- [ ]` 清单，可设置优先级与截止日期，筛选「今天」或「已逾期」任务，支持列表与日历两种视图（拖动任务即可改期）
+- `[[Wiki 链接]]` 与关系图视图
+- 全文搜索（Tantivy），针对中文、日文、韩文做了 CJK 适配
+- 大纲面板、带日历视图的日记、标签自动补全、拖拽排序
+- 实时 KaTeX 公式编辑器（`/math`、`/imath`），弹窗预览，双击编辑
+- Mermaid 图表（需手动开启渲染，可复制为 PNG，或另存为 PNG/SVG）
+- 加密秘密块（`/secret`），以可移植的 `helix-secret` markdown 代码块存储
+- 插入日期/时间（`/date`、`/time`、`/now`），支持 12 小时或 24 小时制；颜色色块（`/color`）；每周起始日可配置
+- 笔记本手动排序（可拖到上方、拖入其中或拖到下方）
+- 外部 `.md` 查看器模式，支持导入到库
+- PDF 预览、Obsidian 导入、「在文件管理器中显示」
+- 与富文本、Markdown 源码并列的[可编辑实时预览](docs/live-preview.md)，一个紧凑的编辑模式选择器，以及新建笔记的三按钮偏好
+- 桌面端与移动端的[快速切换库](docs/vault-switching.md)，支持保存库路径、添加库与管理库
+- AI 写作工具（Ollama / OpenAI 兼容接口 / Anthropic / OpenAI）
+- [服务商模型发现与可选的图片输入](docs/ai-models-and-images.md)
+- **可选 WebDAV 同步**到你自己的服务器（Nextcloud、ownCloud、NAS）：手动或自动，冲突时保留双方副本
+- 版本历史，支持主区域差异对比与只读渲染快照，以及自动备份
+- 多窗口、文件关联、专注模式、视图模式
+- 主题（浅色、深色与内置配色）、强调色、字体（含内置 Ubuntu 与 Ubuntu Mono）、80–200% 界面缩放
+- [日记模板](docs/daily-note-templates.md)，按库导入/编辑 Markdown，支持日期与标题占位符，仅应用于新建笔记
+- 界面语言：英语、俄语、荷兰语、德语、西班牙语、法语、意大利语、葡萄牙语（葡萄牙）、葡萄牙语（巴西），可实时切换；**本分支另新增繁体中文**
+- 设置中的[桌面端 MCP 集成](docs/mcp.md)，附带打包好的辅助程序，支持按库只读访问与可选的原生笔记编辑；无需安装 Node.js
+- 本地纯文本文件，不经过任何公司云端
 
-### Version history
+### 版本历史
 
-Changes compares the selected snapshot with the current editor contents, including unsaved edits. Added and removed lines show what restoring that version would change; long unchanged sections can be expanded.
+**对比**会把所选快照与编辑器的当前内容（含未保存的修改）进行比较。新增与删除的行会显示恢复该版本后将产生的变化；较长的未改动区段可以展开。
 
-Snapshot displays the stored note read-only, with View source available for its Markdown body. Metadata is separate and is not restored. Snapshot links are inactive, secrets stay locked, and diagrams render only when requested.
+**快照**以只读方式显示已保存的笔记，并提供「查看源码」查看其 Markdown 正文。元数据单独存放，不会被恢复。快照中的链接不可点击，秘密块保持锁定，图表仅在请求时才渲染。
 
-Restore replaces the current note's body and asks for confirmation if it would replace an unsaved draft. Inspecting versions does not replace the live editor contents or reset their undo history.
+**恢复**会替换当前笔记的正文；如果会覆盖未保存的草稿，则会先请求确认。查看版本不会替换编辑器中的实时内容，也不会重置其撤销历史。
 
-### Note Info
+### 笔记信息
 
-Open **Note info** from the editor toolbar. Expand **Frontmatter** to inspect the original YAML header, including custom keys, without editing it. This shows the last loaded or saved metadata; unsaved changes are not included, and the display updates after saving.
+从编辑器工具栏打开 **笔记信息**。展开 **Frontmatter** 可查看原始 YAML 头部（含自定义键），此处只能查看、不能编辑。显示的是最近一次加载或保存的元数据，不含未保存的修改；保存后显示会更新。
 
-### Saving notes
+### 保存笔记
 
-Notes autosave after three seconds without edits. During continuous typing, a save is queued at least every ten seconds. Ctrl+S (Cmd+S on macOS), switching notes, and closing an editor flush pending changes immediately. A failed save leaves the note marked **Unsaved** and blocks leaving that editor.
+停止编辑三秒后自动保存。持续输入过程中，至少每十秒排队保存一次。Ctrl+S（macOS 为 Cmd+S）、切换笔记与关闭编辑器会立即写出待处理的修改。保存失败时，笔记会标记为 **未保存**，并阻止离开该编辑器。
 
-Note writes run off the UI thread and replace the file atomically. Unchanged notes are not rewritten. Ordinary saves update only the affected note in the list, wiki-link cache, and Tasks view; search-index updates are batched in the background. External file changes are still picked up by the watcher.
+写盘操作在 UI 线程之外执行，并以原子方式替换文件。未改动的笔记不会被重写。普通保存只更新列表中受影响的笔记、Wiki 链接缓存与任务视图；搜索索引的更新在后台批量进行。外部文件变更仍由文件监视器捕获。
 
-With **Close to tray** enabled and a tray icon available, closing the main window hides it after saving. With the setting off, closing the main window closes the application. The close-to-tray setting takes effect immediately; enabling the tray icon itself requires a restart. Explicit **Quit** exits rather than hiding to the tray.
+开启 **关闭到托盘** 且托盘图标可用时，关闭主窗口会在保存后隐藏窗口。关闭该设置时，关闭主窗口即退出应用。关闭到托盘设置立即生效；启用托盘图标本身需要重启。显式选择 **退出** 会直接退出，而不是隐藏到托盘。
 
-Full documentation: [helixnotes.com/docs](https://helixnotes.com/docs.html)
+完整文档：[helixnotes.com/docs](https://helixnotes.com/docs.html)
 
-## Contributing translations
+## 参与翻译
 
-Want HelixNotes in your language? Copy the [English JSON catalog](src/lib/i18n/locales/en.json), translate its values, and attach the file to a GitLab issue using the **Translation** template. No build or programming experience is required.
+想让 HelixNotes 支持你的语言？复制[英文词条文件](src/lib/i18n/locales/en.json)，翻译其中的值，然后使用 **Translation** 模板把文件附加到 GitLab issue 上。无需构建或编程经验。
 
-See the [translation guide and example file](docs/translations/README.md) for placeholders, plural forms and submission instructions.
+占位符、复数形式与提交方式的说明，见[翻译指南与示例文件](docs/translations/README.md)。
 
-## Tech Stack
+## 技术栈
 
-- **Frontend**: SvelteKit (Svelte 5) + TailwindCSS v4 + TipTap v3
-- **Backend**: Rust (Tauri 2.0) + Tantivy (search) + Notify (file watcher)
-- **Platforms**: Linux (AppImage), Windows, macOS, Android
+- **前端**：SvelteKit（Svelte 5）+ TailwindCSS v4 + TipTap v3
+- **后端**：Rust（Tauri 2.0）+ Tantivy（搜索）+ Notify（文件监视）
+- **平台**：Linux（AppImage）、Windows、macOS、Android
 
-## Building from Source
+## 从源码构建
 
-### Prerequisites
+### 前置依赖
 
-- [Rust](https://rustup.rs/) (1.88+)
-- [Node.js](https://nodejs.org/) (22 LTS or later)
+- [Rust](https://rustup.rs/)（1.88+）
+- [Node.js](https://nodejs.org/)（22 LTS 或更高版本）
 - [pnpm](https://pnpm.io/)
-- System dependencies for Tauri: see [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
+- Tauri 所需的系统依赖：见 [Tauri 前置依赖](https://v2.tauri.app/start/prerequisites/)
 
-### Development
+### 开发
 
 ```bash
 pnpm install
 pnpm tauri dev
 ```
 
-### Verification
+### 验证
 
-Run the frontend checks and tests, MCP safety/native stdio tests, Rust tests and lints, and production frontend build with one command. The native MCP test also builds a debug app/helper executable; it does not create an installer or release package:
+用一条命令跑完前端检查与测试、MCP 安全/原生 stdio 测试、Rust 测试与 lint，以及生产环境前端构建。原生 MCP 测试还会构建一个 debug 版应用/辅助程序，但不会生成安装包或发布包：
 
 ```bash
 pnpm verify
 ```
 
-### Production Build
+### 生产构建
 
 ```bash
 pnpm tauri build
 ```
 
-## Screenshots
+## 截图
 
-![Editor](https://cdn.helixnotes.com/assets/screenshots/screenshot-1.png)
-![Tasks calendar](https://cdn.helixnotes.com/assets/screenshots/screenshot-2.png)
-![Graph view](https://cdn.helixnotes.com/assets/screenshots/screenshot-7.png)
-![Daily notes](https://cdn.helixnotes.com/assets/screenshots/screenshot-4.png)
-![Themes](https://cdn.helixnotes.com/assets/screenshots/screenshot-6.png)
+![编辑器](https://cdn.helixnotes.com/assets/screenshots/screenshot-1.png)
+![任务日历](https://cdn.helixnotes.com/assets/screenshots/screenshot-2.png)
+![关系图视图](https://cdn.helixnotes.com/assets/screenshots/screenshot-7.png)
+![日记](https://cdn.helixnotes.com/assets/screenshots/screenshot-4.png)
+![主题](https://cdn.helixnotes.com/assets/screenshots/screenshot-6.png)
 
-## License
+## 许可证
 
 [AGPL-3.0](https://gitlab.com/ArkHost/HelixNotes/-/blob/main/LICENSE)
