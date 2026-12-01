@@ -1,7 +1,7 @@
 # HelixNotes
 
 > **Helixnotes中文版（HelixNotes_zh）** — 本仓库是 HelixNotes 的中文分支，基于 v1.3.8，新增繁体中文界面，并修复侧边栏父笔记本笔记数显示为 0 的问题。
-> 上游项目：[gitlab.com/ArkHost/HelixNotes](https://gitlab.com/ArkHost/HelixNotes)，许可证 AGPL-3.0-or-later。繁体中文采用台湾用语；香港、澳门系统目前共用该词条。
+> 原作者：**Yuri Karamian**（GitLab [@ArkHost](https://gitlab.com/ArkHost)）｜上游仓库：[gitlab.com/ArkHost/HelixNotes](https://gitlab.com/ArkHost/HelixNotes)｜官网：[helixnotes.com](https://helixnotes.com)｜许可证 AGPL-3.0-or-later。繁体中文采用台湾用语；香港、澳门系统目前共用该词条。
 > 本分支已关闭自动更新检查，避免更新回不带中文分支的官方版本；需要更新时请拉取本仓库后重新打包。
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://gitlab.com/ArkHost/HelixNotes/-/blob/main/LICENSE)
@@ -252,6 +252,16 @@ pnpm tauri build
 ![关系图视图](https://cdn.helixnotes.com/assets/screenshots/screenshot-7.png)
 ![日记](https://cdn.helixnotes.com/assets/screenshots/screenshot-4.png)
 ![主题](https://cdn.helixnotes.com/assets/screenshots/screenshot-6.png)
+
+## 致谢
+
+HelixNotes 由 **Yuri Karamian** 开发与维护。
+
+- 作者主页：[gitlab.com/ArkHost](https://gitlab.com/ArkHost)
+- 上游仓库：[gitlab.com/ArkHost/HelixNotes](https://gitlab.com/ArkHost/HelixNotes)
+- 官网与文档：[helixnotes.com](https://helixnotes.com)
+
+本仓库是由原作者作品衍生的非官方中文分支：繁体中文界面与侧边栏笔记本计数修复由本分支维护，其余代码与文档的著作权归原作者及各位贡献者所有，整体仍按 AGPL-3.0-or-later 授权发布。如果这个项目对你有用，建议也给上游项目点个 star，或直接向上游反馈问题。
 
 ## 许可证
 
