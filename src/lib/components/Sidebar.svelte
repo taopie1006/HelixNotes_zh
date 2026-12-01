@@ -33,6 +33,7 @@
 	import type { NotebookEntry } from '$lib/types';
 	import { isMobile } from '$lib/platform';
 	import { decodeNoteDragPaths } from '$lib/utils/note-drag';
+	import { countNotesInNotebook } from '$lib/utils/notebook-count';
 	import { notebookAppearance, tagAppearance } from '$lib/utils/appearance-mutations';
 	import NotebookGlyph from './NotebookGlyph.svelte';
 	import TagLabel from './TagLabel.svelte';
@@ -407,13 +408,9 @@
 		}
 	}
 
-	function countNotesRecursive(nb: NotebookEntry): number {
-		return nb.note_count + nb.children.reduce((sum, c) => sum + countNotesRecursive(c), 0);
-	}
-
 	function handleDelete(nb: NotebookEntry) {
 		contextMenu = null;
-		const total = countNotesRecursive(nb);
+		const total = countNotesInNotebook(nb);
 		if (total > 0) {
 			deleteConfirm = nb;
 		} else {
@@ -1188,7 +1185,7 @@
 	<div class="delete-confirm-overlay" onclick={dismissDeleteConfirm} onkeydown={(e) => { if (e.key === 'Escape') deleteConfirm = null; }}>
 		<div class="delete-confirm" class:mobile={isMobile} role="alertdialog" aria-modal="true" aria-labelledby="delete-confirm-title" tabindex="-1">
 			<h4 id="delete-confirm-title">{$ui("ui.delete", { value0: deleteConfirm.name })}</h4>
-			<p>{$ui("ui.this_notebook_contains_note_that_will_be_permanently_deleted", { value0: countNotesRecursive(deleteConfirm), value1: countNotesRecursive(deleteConfirm) === 1 ? '' : 's' })}</p>
+			<p>{$ui("ui.this_notebook_contains_note_that_will_be_permanently_deleted", { value0: countNotesInNotebook(deleteConfirm), value1: countNotesInNotebook(deleteConfirm) === 1 ? '' : 's' })}</p>
 			<div class="delete-confirm-actions">
 				<button class="delete-confirm-cancel" onclick={() => deleteConfirm = null}>{$ui("ui.cancel")}</button>
 				<button class="delete-confirm-btn" onclick={() => confirmDelete(deleteConfirm!)}>{$ui('ui.delete_action')}</button>
@@ -1336,7 +1333,7 @@
 			</svg>
 		{/if}
 		</span>
-			<span class="notebook-name">{nb.name} <span class="notebook-count">{nb.note_count}</span></span>
+			<span class="notebook-name">{nb.name} <span class="notebook-count">{countNotesInNotebook(nb)}</span></span>
 			{#if $notebookSortMode === 'manual'}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<span

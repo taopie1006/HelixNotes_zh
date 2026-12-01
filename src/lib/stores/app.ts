@@ -14,6 +14,9 @@ import type {
   TagStyle,
 } from "$lib/types";
 
+// This fork is updated by pulling and rebuilding, not through the upstream update service.
+const UPDATE_CHECK_URL = "";
+
 // App state
 export const appConfig = writable<AppConfig | null>(null);
 
@@ -182,10 +185,11 @@ function isNewerVersion(remote: string, local: string): boolean {
 }
 
 export async function checkForUpdateMobile() {
+  if (!UPDATE_CHECK_URL) return;
   try {
     const { getVersion } = await import("@tauri-apps/api/app");
     const currentVersion = await getVersion();
-    const res = await fetch("https://helixnotes.com/latest.json");
+    const res = await fetch(UPDATE_CHECK_URL);
     if (!res.ok) return;
     const data = await res.json();
     if (data.version && isNewerVersion(data.version, currentVersion)) {

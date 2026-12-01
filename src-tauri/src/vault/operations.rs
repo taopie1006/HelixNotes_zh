@@ -3645,6 +3645,25 @@ mod tests {
     }
 
     #[test]
+    fn notebook_note_count_stays_direct_while_children_hold_their_own_counts() {
+        let vault =
+            std::env::temp_dir().join(format!("helixnotes-notebook-count-test-{}", Uuid::new_v4()));
+        fs::create_dir_all(vault.join("Parent/Child")).unwrap();
+        fs::write(vault.join("Parent/Direct.md"), "direct").unwrap();
+        fs::write(vault.join("Parent/Child/Nested.md"), "nested").unwrap();
+        fs::write(vault.join("Parent/Child/AlsoNested.md"), "nested").unwrap();
+
+        let notebooks = scan_notebooks(&vault.to_string_lossy()).unwrap();
+        let parent = notebooks.iter().find(|nb| nb.name == "Parent").unwrap();
+        assert_eq!(parent.note_count, 1);
+        assert_eq!(parent.children.len(), 1);
+        assert_eq!(parent.children[0].name, "Child");
+        assert_eq!(parent.children[0].note_count, 2);
+
+        fs::remove_dir_all(vault).unwrap();
+    }
+
+    #[test]
     fn persists_and_removes_builtin_notebook_icons() {
         let vault =
             std::env::temp_dir().join(format!("helixnotes-notebook-icon-test-{}", Uuid::new_v4()));

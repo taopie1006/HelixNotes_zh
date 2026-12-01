@@ -12,6 +12,8 @@ The English file is the reference. Download the latest version before you start,
 
 Portuguese has separate [`pt-PT.json`](../../src/lib/i18n/locales/pt-PT.json) and [`pt-BR.json`](../../src/lib/i18n/locales/pt-BR.json) catalogs. Keep regional wording such as *ficheiro/arquivo*, *guardar/salvar* and *palavra-passe/senha* appropriate to each variant.
 
+Chinese has [`zh-CN.json`](../../src/lib/i18n/locales/zh-CN.json) and [`zh-TW.json`](../../src/lib/i18n/locales/zh-TW.json). The Traditional catalog uses Taiwan-style wording (for example 檔案/設定/搜尋/資源回收筒), and is also used for `zh-Hant`, `zh-HK` and `zh-MO` system tags. Hong Kong and Macao terminology is not separate yet; add a `zh-HK` catalog if local wording is required.
+
 ## Translate the values
 
 Name your copy after the language code, for example `de.json` for German or `pt-BR.json` for Brazilian Portuguese. Save it as UTF-8.

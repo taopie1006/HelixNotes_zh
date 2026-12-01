@@ -1,5 +1,9 @@
 # HelixNotes
 
+> **Helixnotes中文版（HelixNotes_zh）** — 本仓库是 HelixNotes 的中文分支，基于 v1.3.8，新增繁体中文界面，并修复侧边栏父笔记本笔记数显示为 0 的问题。
+> 上游项目：[gitlab.com/ArkHost/HelixNotes](https://gitlab.com/ArkHost/HelixNotes)，许可证 AGPL-3.0-or-later。繁体中文采用台湾用语；香港、澳门系统目前共用该词条。
+> 本分支已关闭自动更新检查，避免更新回不带中文分支的官方版本；需要更新时请拉取本仓库后重新打包。
+
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://gitlab.com/ArkHost/HelixNotes/-/blob/main/LICENSE)
 [![Latest Release](https://img.shields.io/badge/release-v1.3.8-green)](https://gitlab.com/ArkHost/HelixNotes/-/releases/v1.3.8)
 [![Website](https://img.shields.io/badge/web-helixnotes.com-purple)](https://helixnotes.com)

@@ -9,16 +9,17 @@ import italian from './locales/it.json' with { type: 'json' };
 import portuguese from './locales/pt-PT.json' with { type: 'json' };
 import brazilian from './locales/pt-BR.json' with { type: 'json' };
 import simplifiedChinese from './locales/zh-CN.json' with { type: 'json' };
+import traditionalChinese from './locales/zh-TW.json' with { type: 'json' };
 import japanese from './locales/ja.json' with { type: 'json' };
 import registry from './languages.json' with { type: 'json' };
 
-export type Locale = 'en' | 'ru' | 'nl' | 'de' | 'es' | 'fr' | 'it' | 'pt-PT' | 'pt-BR' | 'zh-CN' | 'ja';
+export type Locale = 'en' | 'ru' | 'nl' | 'de' | 'es' | 'fr' | 'it' | 'pt-PT' | 'pt-BR' | 'zh-CN' | 'zh-TW' | 'ja';
 export type Language = Locale | 'system';
 export type MessageKey = keyof typeof english;
 export type MessageValues = Record<string, unknown>;
 export const catalogs: Record<Locale, Record<string, string>> = {
 	en: english, ru: russian, nl: dutch, de: german, es: spanish, fr: french, it: italian,
-	'pt-PT': portuguese, 'pt-BR': brazilian, 'zh-CN': simplifiedChinese, ja: japanese,
+	'pt-PT': portuguese, 'pt-BR': brazilian, 'zh-CN': simplifiedChinese, 'zh-TW': traditionalChinese, ja: japanese,
 };
 export const languageOptions = registry as readonly { code: Locale; name: string }[];
 const cache = new Map<string, IntlMessageFormat>();
@@ -43,11 +44,11 @@ export function resolveLocale(language: unknown, systemLanguages: readonly strin
 		const [base, ...subtags] = tag.split('-');
 		// Unqualified Portuguese and non-Brazilian regional variants use Portugal.
 		if (base === 'pt') return subtags.includes('br') ? 'pt-BR' : 'pt-PT';
-		// Only Simplified Chinese is bundled. Traditional Chinese readers get the next system
-		// language (or English) rather than an unfamiliar script.
+		// Simplified tags select zh-CN; Hant/TW/HK/MO select the bundled Taiwan-style zh-TW catalog.
 		if (base === 'zh') {
-			if (subtags.includes('hans') || !subtags.some(s => ['hant', 'tw', 'hk', 'mo'].includes(s))) return 'zh-CN';
-			continue;
+			if (subtags.includes('hans')) return 'zh-CN';
+			if (subtags.some(s => ['hant', 'tw', 'hk', 'mo'].includes(s))) return 'zh-TW';
+			return 'zh-CN';
 		}
 		const matched = languageOptions.find(option => option.code === base);
 		if (matched) return matched.code;

@@ -49,3 +49,6 @@ vite.config.ts.timestamp-*
 
 # Signing keys
 *.key
+*.jks
+*.keystore
+keystore.properties

@@ -43,14 +43,19 @@ fn resolve_tag(tag: &str) -> Option<&'static str> {
             "pt-PT"
         });
     }
-    // Only Simplified Chinese is bundled; Traditional Chinese falls back to English.
+    // Hans selects zh-CN; Hant/TW/HK/MO select the bundled Taiwan-style zh-TW catalog.
     if base == "zh" {
         let parts: Vec<&str> = parts.collect();
-        let traditional = !parts.contains(&"hans")
-            && parts
-                .iter()
-                .any(|part| matches!(*part, "hant" | "tw" | "hk" | "mo"));
-        return (!traditional).then_some("zh-CN");
+        if parts.contains(&"hans") {
+            return Some("zh-CN");
+        }
+        if parts
+            .iter()
+            .any(|part| matches!(*part, "hant" | "tw" | "hk" | "mo"))
+        {
+            return Some("zh-TW");
+        }
+        return Some("zh-CN");
     }
     supported_languages()
         .iter()
@@ -84,6 +89,10 @@ fn catalogs() -> &'static Catalogs {
             (
                 "zh-CN",
                 include_str!("../../src/lib/i18n/locales/zh-CN.json"),
+            ),
+            (
+                "zh-TW",
+                include_str!("../../src/lib/i18n/locales/zh-TW.json"),
             ),
             ("ja", include_str!("../../src/lib/i18n/locales/ja.json")),
         ]
@@ -134,6 +143,7 @@ mod tests {
             ("it", "Esci"),
             ("pt-PT", "Sair"),
             ("pt-BR", "Sair"),
+            ("zh-TW", "退出"),
         ] {
             assert_eq!(text(code, "native.quit"), quit, "{code}");
         }
@@ -162,10 +172,15 @@ mod tests {
             ("zh_CN.UTF-8", "zh-CN"),
             ("zh-SG", "zh-CN"),
             ("zh-Hans-HK", "zh-CN"),
+            ("zh-TW", "zh-TW"),
+            ("zh_HK.UTF-8", "zh-TW"),
+            ("zh-MO", "zh-TW"),
+            ("zh-Hant", "zh-TW"),
+            ("zh-Hant-TW", "zh-TW"),
         ] {
             assert_eq!(resolve_tag(tag), Some(expected), "{tag}");
         }
-        for tag in ["zh-TW", "zh_HK.UTF-8", "zh-MO", "zh-Hant", "ko-KR"] {
+        for tag in ["ko-KR"] {
             assert_eq!(resolve_tag(tag), None, "{tag}");
         }
     }
