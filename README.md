@@ -3,6 +3,7 @@
 > **Helixnotes中文版（HelixNotes_zh）** — 本仓库是 HelixNotes 的中文分支，基于 v1.3.8，新增繁体中文界面，并修复侧边栏父笔记本笔记数显示为 0 的问题。
 > 原作者：**Yuri Karamian**（GitLab [@ArkHost](https://gitlab.com/ArkHost)）｜上游仓库：[gitlab.com/ArkHost/HelixNotes](https://gitlab.com/ArkHost/HelixNotes)｜官网：[helixnotes.com](https://helixnotes.com)｜许可证 AGPL-3.0-or-later。繁体中文采用台湾用语；香港、澳门系统目前共用该词条。
 > 本分支已关闭自动更新检查，避免更新回不带中文分支的官方版本；需要更新时请拉取本仓库后重新打包。
+> 版本号与上游独立：本分支从 **1.0.0** 起编号，不跟随上游的 1.3.x。文中「基于 v1.3.8」指的是分叉自哪个上游版本。
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://gitlab.com/ArkHost/HelixNotes/-/blob/main/LICENSE)
 [![Latest Release](https://img.shields.io/badge/release-v1.3.8-green)](https://gitlab.com/ArkHost/HelixNotes/-/releases/v1.3.8)
@@ -13,9 +14,19 @@
 
 笔记以标准 Markdown 文件的形式保存在你自己的文件系统里。没有云端，也没有格式锁定。
 
-## 下载（v1.3.8）
+## 关于这个中文分支
 
-> 以下发行版由上游官方提供，**不含本分支的繁体中文界面**。要用中文版，请拉取本仓库后自行打包，见[从源码构建](#从源码构建)。
+一直在找一款趁手的本地 Markdown 笔记本。需求不复杂，但很具体：**可视化编辑**（不想对着源码敲）、**笔记文件夹能随时改**（笔记就是普通文件，放在哪、挪到哪都算数）、**截图粘贴后自动存成图片**。试过的工具里，要么把内容锁进数据库，要么一改目录就断链，要么贴张图还得自己先手动存一遍。
+
+HelixNotes 这几条都满足：Markdown 明文存储、仓库位置随便指、富文本与源码可切换编辑、粘贴图片直接落盘。唯一缺的是中文界面——上游作者看起来已经在往多语言上做了，但我现在就得用，等不起，于是自己动手补了繁体中文。
+
+顺手修掉了一个很影响观感的小毛病：侧边栏里父笔记本的笔记数恒为 0（只统计直属笔记，不含子笔记本），看着像笔记丢了。
+
+这些改动有相当一部分工作由 AI 协助完成：词条翻译、计数逻辑定位、测试核对。
+
+## 下载（上游 v1.3.8 官方发行版）
+
+> 以下发行版由上游官方提供，**不含本分支的繁体中文界面**，版本号也是上游的 v1.3.8。要用中文版，请拉取本仓库后自行打包，或用本分支发布的安装包，见[从源码构建](#从源码构建)。
 
 ### Linux
 
