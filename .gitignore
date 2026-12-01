@@ -52,3 +52,6 @@ vite.config.ts.timestamp-*
 *.jks
 *.keystore
 keystore.properties
+
+# Generated during CI release
+release-notes/_composed.md
