@@ -778,6 +778,7 @@
   "ui.current_version": "現在のバージョン",
   "ui.helixnotes_was_installed_through_your_system_package_manager_w_669884": "HelixNotes はシステムのパッケージマネージャーでインストールされているため、アップデートはパッケージマネージャーから配信されます。アプリ自身はアップデートの確認やインストールを行いません。",
   "ui.check_for_updates": "アップデートを確認",
+  "ui.this_build_does_not_check_for_updates": "This build does not check for updates. Look for new versions on the project page.",
   "ui.checking": "確認中...",
   "ui.update_available": "アップデートがあります",
   "ui.downloading": "ダウンロード中 {value0}%",

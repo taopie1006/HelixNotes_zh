@@ -758,6 +758,7 @@
   "ui.current_version": "Version actuelle",
   "ui.helixnotes_was_installed_through_your_system_package_manager_w_669884": "HelixNotes a été installé par le gestionnaire de paquets, qui fournit les mises à jour. L''application ne les recherche ni ne les installe elle-même.",
   "ui.check_for_updates": "Rechercher des mises à jour",
+  "ui.this_build_does_not_check_for_updates": "This build does not check for updates. Look for new versions on the project page.",
   "ui.checking": "Vérification...",
   "ui.update_available": "Mise à jour disponible",
   "ui.downloading": "Téléchargement {value0} %",

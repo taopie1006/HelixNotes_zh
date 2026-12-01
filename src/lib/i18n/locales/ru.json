@@ -56,6 +56,7 @@
   "ui.current_version": "Текущая версия",
   "ui.helixnotes_was_installed_through_your_system_package_manager_w_669884": "HelixNotes установлен через системный менеджер пакетов, который отвечает за обновления. Приложение не проверяет и не устанавливает обновления самостоятельно.",
   "ui.check_for_updates": "Проверить обновления",
+  "ui.this_build_does_not_check_for_updates": "This build does not check for updates. Look for new versions on the project page.",
   "ui.checking": "Проверка...",
   "ui.update_available": "Доступно обновление",
   "ui.downloading": "Загрузка: {value0}%",

@@ -2656,17 +2656,7 @@
 							{:else}
 							<div class="settings-section">
 								<h3>{$ui("ui.check_for_updates")}</h3>
-								<button class="import-btn" onclick={handleCheckUpdate} disabled={updateChecking || updateDownloading}>
-									{#if updateChecking}
-										<svg class="spinner-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" opacity="0.25" /><path d="M12 2a10 10 0 019.95 9" /></svg>
-										{$ui("ui.checking")}
-									{:else}
-										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-											<path d="M21 12a9 9 0 00-9-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
-										</svg>
-										{$ui("ui.check_for_updates")}
-									{/if}
-								</button>
+								<p class="setting-hint">{$ui("ui.this_build_does_not_check_for_updates")}</p>
 							</div>
 							{/if}
 

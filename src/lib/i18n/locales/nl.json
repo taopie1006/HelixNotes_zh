@@ -758,6 +758,7 @@
   "ui.current_version": "Huidige versie",
   "ui.helixnotes_was_installed_through_your_system_package_manager_w_669884": "HelixNotes is geïnstalleerd via je pakketbeheer, dat ook updates verzorgt. De app zoekt of installeert zelf geen updates.",
   "ui.check_for_updates": "Naar updates zoeken",
+  "ui.this_build_does_not_check_for_updates": "This build does not check for updates. Look for new versions on the project page.",
   "ui.checking": "Controleren...",
   "ui.update_available": "Update beschikbaar",
   "ui.downloading": "Downloaden {value0}%",

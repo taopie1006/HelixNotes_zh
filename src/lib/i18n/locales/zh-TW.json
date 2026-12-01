@@ -778,6 +778,7 @@
   "ui.current_version": "當前版本",
   "ui.helixnotes_was_installed_through_your_system_package_manager_w_669884": "HelixNotes 是透過系統包管理器安裝的，更新由包管理器提供。應用不會自行檢查或安裝更新。",
   "ui.check_for_updates": "檢查更新",
+  "ui.this_build_does_not_check_for_updates": "此版本不檢查更新，新版本請到專案頁面下載。",
   "ui.checking": "正在檢查…",
   "ui.update_available": "有可用更新",
   "ui.downloading": "正在下載 {value0}%",
