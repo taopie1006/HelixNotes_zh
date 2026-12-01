@@ -280,6 +280,7 @@
   "ui.update": "Mettre à jour",
   "ui.encrypted_secret_editor": "Éditeur de secret chiffré",
   "ui.insert_secret": "Insérer un secret",
+  "ui.edit_secret": "Modifier le secret",
   "ui.title": "Titre",
   "ui.secret_text": "Texte secret",
   "ui.passphrase": "Phrase secrète",

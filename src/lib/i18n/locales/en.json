@@ -300,6 +300,7 @@
   "ui.update": "Update",
   "ui.encrypted_secret_editor": "Encrypted secret editor",
   "ui.insert_secret": "Insert Secret",
+  "ui.edit_secret": "Edit Secret",
   "ui.title": "Title",
   "ui.secret_text": "Secret text",
   "ui.passphrase": "Passphrase",

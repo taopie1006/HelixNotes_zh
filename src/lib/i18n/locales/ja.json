@@ -300,6 +300,7 @@
   "ui.update": "更新",
   "ui.encrypted_secret_editor": "暗号化シークレットエディター",
   "ui.insert_secret": "シークレットを挿入",
+  "ui.edit_secret": "シークレットを編集",
   "ui.title": "タイトル",
   "ui.secret_text": "シークレットテキスト",
   "ui.passphrase": "パスフレーズ",

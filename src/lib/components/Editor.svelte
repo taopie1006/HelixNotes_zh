@@ -807,6 +807,9 @@
 		confirmPassphrase: string;
 		from: number;
 		to: number;
+		// Position of an existing secretBlock node: set when editing an unlocked
+		// block in place, null when inserting a new one.
+		editPos: number | null;
 		error: string;
 		busy: boolean;
 	};
@@ -832,6 +835,28 @@
 			confirmPassphrase: '',
 			from: selection?.from ?? 0,
 			to: selection?.to ?? 0,
+			editPos: null,
+			error: '',
+			busy: false,
+		};
+		tick().then(() => {
+			if (!secretModal || secretOrigin !== origin || !isOriginCurrent(origin)) return;
+			secretTitleInput?.focus();
+			secretTitleInput?.select();
+		});
+	}
+
+	function openSecretEdit(pos: number, payload: string, plaintext: string) {
+		const origin = captureOrigin();
+		secretOrigin = origin;
+		secretModal = {
+			title: readSecretTitle(payload),
+			text: plaintext,
+			passphrase: '',
+			confirmPassphrase: '',
+			from: pos,
+			to: pos,
+			editPos: pos,
 			error: '',
 			busy: false,
 		};
@@ -850,7 +875,8 @@
 		if (!editor || !secretModal || secretModal.busy) return;
 		const modal = secretModal;
 		const origin = secretOrigin;
-		if (!origin || !canInsert(origin) || !isOriginCurrent(origin, true)) return;
+		if (!origin || !isOriginCurrent(origin, true)) return;
+		if (modal.editPos === null && !canInsert(origin)) return;
 		if (!secretModal.text) {
 			secretModal.error = uiText("ui.secret_text_is_required");
 			return;
@@ -867,7 +893,18 @@
 		secretModal.error = '';
 		try {
 			const payload = await encryptSecretText(modal.text, modal.passphrase, modal.title);
-			if (!canInsert(origin) || !isOriginCurrent(origin, true) || secretModal !== modal || !editor) return;
+			if (!isOriginCurrent(origin, true) || secretModal !== modal || !editor) return;
+			if (modal.editPos !== null) {
+				// Editing an existing block in place: only a still-present secretBlock
+				// at the recorded position accepts the new payload.
+				const node = editor.state.doc.nodeAt(modal.editPos);
+				if (!node || node.type.name !== 'secretBlock') return;
+				secretModal = null;
+				const tr = editor.state.tr.setNodeMarkup(modal.editPos, undefined, { payload });
+				editor.view.dispatch(tr);
+				return;
+			}
+			if (!canInsert(origin)) return;
 			const { from, to } = modal;
 			secretModal = null;
 			editor.commands.insertContentAt({ from, to }, { type: 'secretBlock', attrs: { payload } });
@@ -1178,7 +1215,7 @@
 		},
 	});
 
-	function renderSecretNode(dom: HTMLElement, payload: string) {
+	function renderSecretNode(dom: HTMLElement, payload: string, onEdit?: (plaintext: string) => void) {
 		dom.textContent = '';
 		const secretTitle = readSecretTitle(payload);
 
@@ -1223,7 +1260,7 @@
 			try {
 				const plaintext = await decryptSecretText(payload, input.value);
 				if (!isOriginCurrent(origin) || !form.isConnected) return;
-				renderUnlockedSecretNode(dom, payload, plaintext);
+				renderUnlockedSecretNode(dom, payload, plaintext, onEdit ? () => onEdit(plaintext) : undefined);
 			} catch (e: any) {
 				error.textContent = e?.message || 'Unable to unlock secret.';
 				unlock.disabled = false;
@@ -1231,7 +1268,7 @@
 		});
 	}
 
-	function renderUnlockedSecretNode(dom: HTMLElement, payload: string, plaintext: string) {
+	function renderUnlockedSecretNode(dom: HTMLElement, payload: string, plaintext: string, onEdit?: () => void) {
 		dom.textContent = '';
 		const secretTitle = readSecretTitle(payload);
 
@@ -1259,7 +1296,15 @@
 		setUiText(lock, "ui.lock");
 		lock.addEventListener('click', () => renderSecretNode(dom, payload));
 
-		actions.append(copy, lock);
+		if (onEdit) {
+			const edit = document.createElement('button');
+			edit.type = 'button';
+			setUiText(edit, "ui.edit");
+			edit.addEventListener('click', onEdit);
+			actions.append(copy, edit, lock);
+		} else {
+			actions.append(copy, lock);
+		}
 		header.append(title, actions);
 
 		const body = document.createElement('pre');
@@ -1307,18 +1352,23 @@
 			return ['div', { 'data-secret-block': encodeURIComponent(payload), class: 'secret-block' }];
 		},
 		addNodeView() {
-			return ({ node }) => {
+			return ({ node, getPos }) => {
 				let payload = node.attrs.payload || '';
 				const dom = document.createElement('div');
 				dom.className = 'secret-block';
 				dom.contentEditable = 'false';
-				renderSecretNode(dom, payload);
+				const requestEdit = (plaintext: string) => {
+					const pos = getPos();
+					if (typeof pos !== 'number') return;
+					openSecretEdit(pos, payload, plaintext);
+				};
+				renderSecretNode(dom, payload, requestEdit);
 				return {
 					dom,
 					update(updatedNode) {
 						if (updatedNode.type.name !== 'secretBlock') return false;
 						payload = updatedNode.attrs.payload || '';
-						renderSecretNode(dom, payload);
+						renderSecretNode(dom, payload, requestEdit);
 						return true;
 					},
 					stopEvent: () => true,
@@ -9112,7 +9162,7 @@
 	<div class="math-modal-overlay" onclick={(e) => closeFromOverlay(e, cancelSecretModal)} onkeydown={(e) => closeOnEscape(e, cancelSecretModal)}>
 		<div class="math-modal secret-modal" role="dialog" aria-modal="true" aria-label={$ui("ui.encrypted_secret_editor")} tabindex="-1">
 			<div class="math-modal-header">
-				<span>{$ui("ui.insert_secret")}</span>
+				<span>{secretModal.editPos !== null ? $ui("ui.edit_secret") : $ui("ui.insert_secret")}</span>
 				<button type="button" class="math-modal-close" onclick={cancelSecretModal} aria-label={$ui("ui.close")}>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
 				</button>

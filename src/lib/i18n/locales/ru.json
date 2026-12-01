@@ -530,6 +530,7 @@
   "ui.update": "Обновить",
   "ui.encrypted_secret_editor": "Редактор зашифрованного секрета",
   "ui.insert_secret": "Вставить секрет",
+  "ui.edit_secret": "Изменить секрет",
   "ui.title": "Название",
   "ui.secret_text": "Текст секрета",
   "ui.passphrase": "Парольная фраза",

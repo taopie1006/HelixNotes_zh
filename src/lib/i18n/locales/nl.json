@@ -280,6 +280,7 @@
   "ui.update": "Bijwerken",
   "ui.encrypted_secret_editor": "Editor voor versleuteld geheim",
   "ui.insert_secret": "Geheim invoegen",
+  "ui.edit_secret": "Geheim bewerken",
   "ui.title": "Titel",
   "ui.secret_text": "Geheime tekst",
   "ui.passphrase": "Wachtwoordzin",

@@ -300,6 +300,7 @@
   "ui.update": "更新",
   "ui.encrypted_secret_editor": "加密密文编辑器",
   "ui.insert_secret": "插入密文",
+  "ui.edit_secret": "编辑密文",
   "ui.title": "标题",
   "ui.secret_text": "密文内容",
   "ui.passphrase": "口令",
