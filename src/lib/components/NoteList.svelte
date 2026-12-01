@@ -715,6 +715,20 @@
 		}
 	}
 
+	/** Localized text for a backend "protected" rejection, or null for any other error. */
+	function protectedDeleteMessage(error: unknown): string | null {
+		const text = String(error ?? '');
+		if (text.includes('protected-notebook')) return uiText('ui.protected_notebook_cannot_be_deleted');
+		if (text.includes('protected-trash')) return uiText('ui.protected_trash_cannot_be_emptied');
+		if (text.includes('protected-note')) return uiText('ui.protected_note_cannot_be_deleted');
+		return null;
+	}
+
+	async function reportProtectedDelete(error: unknown): Promise<void> {
+		const text = protectedDeleteMessage(error);
+		if (text) await showMessage(text, { kind: 'warning' });
+	}
+
 	async function handleDelete(note: NoteEntry) {
 		contextMenu = null;
 		try {
@@ -732,6 +746,7 @@
 			}
 		} catch (e) {
 			console.error('Failed to delete:', e);
+			await reportProtectedDelete(e);
 		}
 	}
 
@@ -762,6 +777,7 @@
 			}
 		} catch (e) {
 			console.error('Failed to delete permanently:', e);
+			await reportProtectedDelete(e);
 		}
 	}
 
@@ -788,6 +804,7 @@
 			trashNotebooks = trashNotebooks.filter(n => n.path !== nb.path);
 		} catch (e) {
 			console.error('Failed to delete notebook permanently:', e);
+			await reportProtectedDelete(e);
 		} finally {
 			trashBusy = null;
 		}
@@ -1166,6 +1183,7 @@
 
 	async function handleBatchPermanentDelete() {
 		const toDelete = new Set(selectedPaths);
+		const failures: unknown[] = [];
 		noteCache.clear();
 		for (const path of toDelete) removeManualNoteOrderPath(path);
 		$notes = $notes.filter(n => !toDelete.has(n.path));
@@ -1174,7 +1192,12 @@
 			$activeNotePath = null;
 		}
 		clearSelection();
-		await Promise.all([...toDelete].map(p => permanentDelete(ownerVault!, p).catch(e => console.error('Failed to delete:', p, e))));
+		await Promise.all([...toDelete].map(p => permanentDelete(ownerVault!, p).catch(e => {
+			console.error('Failed to delete:', p, e);
+			failures.push(e);
+		})));
+		const protectedFailure = failures.find(e => protectedDeleteMessage(e));
+		if (protectedFailure !== undefined) await reportProtectedDelete(protectedFailure);
 	}
 
 	function handleWindowClick(event: MouseEvent) {

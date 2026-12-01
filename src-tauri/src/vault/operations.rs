@@ -1166,9 +1166,62 @@ pub fn create_notebook(
     })
 }
 
+/// Fenced block the editor writes for an encrypted secret. Its contents are ciphertext, but the
+/// fence itself is ordinary Markdown, so a note can be recognised without any key.
+const SECRET_FENCE_LANG: &str = "helix-secret";
+
+/// Errors the UI turns into "this content is protected" dialogs.
+pub const PROTECTED_NOTE_ERR: &str = "protected-note";
+pub const PROTECTED_NOTEBOOK_ERR: &str = "protected-notebook";
+pub const PROTECTED_TRASH_ERR: &str = "protected-trash";
+
+fn text_has_secret_block(text: &str) -> bool {
+    text.lines().any(|line| {
+        let trimmed = line.trim_start();
+        let fence = trimmed.chars().take_while(|c| *c == '`').count();
+        fence >= 3 && trimmed[fence..].trim_start().starts_with(SECRET_FENCE_LANG)
+    })
+}
+
+fn note_file_has_secret_block(path: &Path) -> bool {
+    fs::read_to_string(path)
+        .map(|text| text_has_secret_block(&text))
+        .unwrap_or(false)
+}
+
+/// True when the folder itself, or any folder below it, holds a note with an encrypted block.
+/// Hidden entries (`.helix` metadata, attachments) are skipped.
+fn folder_has_secret_notes(dir: &Path) -> bool {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(_) => return false,
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if entry.file_name().to_string_lossy().starts_with('.') {
+            continue;
+        }
+        if path.is_dir() {
+            if folder_has_secret_notes(&path) {
+                return true;
+            }
+        } else if path.extension().and_then(|extension| extension.to_str()) == Some("md")
+            && note_file_has_secret_block(&path)
+        {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn delete_note(vault_path: &str, note_path: &str) -> Result<(), String> {
     let validated = ensure_note_path(vault_path, Path::new(note_path))?;
     let src = validated.as_path();
+    // A note holding an encrypted block is only deletable after that block is gone: removing the
+    // block is itself gated by its passphrase, so the key stays the single way through.
+    if note_file_has_secret_block(src) {
+        return Err(PROTECTED_NOTE_ERR.to_string());
+    }
 
     let trash_dir = helixnotes_dir(vault_path).join("trash");
     fs::create_dir_all(&trash_dir).map_err(|e| e.to_string())?;
@@ -1193,6 +1246,11 @@ pub fn delete_note(vault_path: &str, note_path: &str) -> Result<(), String> {
 pub fn delete_notebook(vault_path: &str, notebook_path: &str) -> Result<(), String> {
     let validated = ensure_notebook_path(vault_path, Path::new(notebook_path))?;
     let src = validated.as_path();
+    // Deleting a folder would take every protected note under it, so the block lives here too —
+    // this covers parent notebooks and any depth below them.
+    if folder_has_secret_notes(src) {
+        return Err(PROTECTED_NOTEBOOK_ERR.to_string());
+    }
 
     let trash_dir = helixnotes_dir(vault_path).join("trash");
     fs::create_dir_all(&trash_dir).map_err(|e| e.to_string())?;
@@ -2241,6 +2299,16 @@ pub fn restore_notebook(vault_path: &str, trash_path: &str) -> Result<String, St
 pub fn permanent_delete(vault_path: &str, path: &str) -> Result<(), String> {
     let validated = ensure_trash_entry(vault_path, Path::new(path))?;
     let p = validated.as_path();
+    // Trash entries can predate the guard above; nothing holding an encrypted block is destroyed
+    // here either, so the passphrase never loses its say.
+    let protected = if p.is_dir() {
+        folder_has_secret_notes(p)
+    } else {
+        note_file_has_secret_block(p)
+    };
+    if protected {
+        return Err(PROTECTED_TRASH_ERR.to_string());
+    }
     let parent = p.parent().map(|pp| pp.to_path_buf());
     if p.is_dir() {
         fs::remove_dir_all(p).map_err(|e| e.to_string())?;
@@ -2261,6 +2329,9 @@ pub fn permanent_delete(vault_path: &str, path: &str) -> Result<(), String> {
 pub fn empty_trash(vault_path: &str) -> Result<(), String> {
     let trash_dir = helixnotes_dir(vault_path).join("trash");
     if trash_dir.exists() {
+        if folder_has_secret_notes(&trash_dir) {
+            return Err(PROTECTED_TRASH_ERR.to_string());
+        }
         fs::remove_dir_all(&trash_dir).map_err(|e| e.to_string())?;
         fs::create_dir_all(&trash_dir).map_err(|e| e.to_string())?;
     }
@@ -4669,5 +4740,20 @@ mod tests {
         assert_eq!(old, "old vault state");
         let saved = super::load_vault_state(vault_path).unwrap();
         assert_eq!(saved.last_open_note, new_state.last_open_note);
+    }
+}
+
+#[cfg(test)]
+mod secret_guard_tests {
+    use super::text_has_secret_block;
+
+    #[test]
+    fn detects_encrypted_secret_fences() {
+        assert!(text_has_secret_block("before\n```helix-secret\nciphertext\n```\n"));
+        assert!(text_has_secret_block("````helix-secret\nciphertext\n````"));
+        assert!(text_has_secret_block("  ```helix-secret\nciphertext\n  ```"));
+        assert!(!text_has_secret_block("```js\nconst a = 1;\n```"));
+        assert!(!text_has_secret_block("inline `helix-secret` text"));
+        assert!(!text_has_secret_block(""));
     }
 }

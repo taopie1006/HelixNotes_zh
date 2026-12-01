@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t as ui, label as uiLabel, tr as uiText } from '$lib/i18n';
+	import { message as showMessage } from '@tauri-apps/plugin-dialog';
 	import { onDestroy, tick } from 'svelte';
 	import { get } from 'svelte/store';
 	import {
@@ -418,6 +419,20 @@
 		}
 	}
 
+	/** Localized text for a backend "protected" rejection, or null for any other error. */
+	function protectedDeleteMessage(error: unknown): string | null {
+		const text = String(error ?? '');
+		if (text.includes('protected-notebook')) return uiText('ui.protected_notebook_cannot_be_deleted');
+		if (text.includes('protected-trash')) return uiText('ui.protected_trash_cannot_be_emptied');
+		if (text.includes('protected-note')) return uiText('ui.protected_note_cannot_be_deleted');
+		return null;
+	}
+
+	async function reportProtectedDelete(error: unknown): Promise<void> {
+		const text = protectedDeleteMessage(error);
+		if (text) await showMessage(text, { kind: 'warning' });
+	}
+
 	function dismissDeleteConfirm(event: MouseEvent) {
 		if (event.target === event.currentTarget) deleteConfirm = null;
 	}
@@ -435,6 +450,7 @@
 			await refresh();
 		} catch (e) {
 			console.error('Failed to delete:', e);
+			await reportProtectedDelete(e);
 		}
 	}
 
@@ -797,6 +813,7 @@
 			onViewChanged();
 		} catch (e) {
 			console.error('Failed to empty trash:', e);
+			await reportProtectedDelete(e);
 		}
 	}
 
