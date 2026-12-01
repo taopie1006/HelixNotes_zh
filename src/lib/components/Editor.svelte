@@ -816,6 +816,15 @@
 
 	let secretModal = $state<SecretModalState | null>(null);
 	let secretTitleInput = $state<HTMLInputElement | null>(null);
+	// A blocked deletion of secret block(s) is held here until the passphrase checks out.
+	let secretDeletePrompt = $state<{
+		payloads: string[];
+		tr: any;
+		passphrase: string;
+		error: string;
+		busy: boolean;
+	} | null>(null);
+	let secretDeleteInput = $state<HTMLInputElement | null>(null);
 	let secretOrigin: EditorOrigin | null = null;
 
 	function selectedPlainText(): string {
@@ -870,6 +879,98 @@
 	function cancelSecretModal() {
 		secretModal = null;
 	}
+
+	/** Payloads of every secret block still present in a document. */
+	function secretPayloadsIn(doc: any): string[] {
+		const found: string[] = [];
+		doc.descendants((node: any) => {
+			if (node.type.name === 'secretBlock') found.push(node.attrs.payload || '');
+		});
+		return found;
+	}
+
+	/** Payloads that the given document change dropped, counting duplicates. */
+	function removedSecretPayloads(oldDoc: any, newDoc: any): string[] {
+		const remaining = new Map<string, number>();
+		for (const payload of secretPayloadsIn(newDoc)) {
+			remaining.set(payload, (remaining.get(payload) || 0) + 1);
+		}
+		const removed: string[] = [];
+		for (const payload of secretPayloadsIn(oldDoc)) {
+			const count = remaining.get(payload) || 0;
+			if (count > 0) remaining.set(payload, count - 1);
+			else removed.push(payload);
+		}
+		return removed;
+	}
+
+	async function confirmSecretDelete() {
+		const prompt = secretDeletePrompt;
+		if (!prompt || prompt.busy) return;
+		if (!prompt.passphrase) {
+			prompt.error = uiText("ui.passphrase_is_required");
+			return;
+		}
+		prompt.busy = true;
+		prompt.error = '';
+		try {
+			for (const payload of prompt.payloads) {
+				await decryptSecretText(payload, prompt.passphrase);
+			}
+			if (secretDeletePrompt !== prompt) return;
+			if (!editor) return;
+			// The blocked change was built against the document as it was when the
+			// prompt appeared; applying it to a newer document would be invalid.
+			if (prompt.tr.before !== editor.state.doc) {
+				prompt.busy = false;
+				prompt.error = uiText("ui.secret_delete_retry");
+				return;
+			}
+			secretDeletePrompt = null;
+			editor.view.dispatch(prompt.tr.setMeta('secretDeleteAllowed', true));
+		} catch (e: any) {
+			if (secretDeletePrompt === prompt) {
+				prompt.busy = false;
+				prompt.error = e?.message || 'Incorrect passphrase.';
+			}
+		}
+	}
+
+	function cancelSecretDelete() {
+		secretDeletePrompt = null;
+	}
+
+	// Deleting a secret block changes what the note stores, so it is held back until the
+	// passphrase checks out. Bypasses on purpose: a whole-document replacement (loading
+	// another note, an AI rewrite) and deletions made outside this editor (source mode,
+	// another app) — this guard stops mistakes in the rich editor, not a determined user.
+	const SecretDeletionGuard = Extension.create({
+		name: 'secretDeletionGuard',
+		addProseMirrorPlugins() {
+			return [
+				new Plugin({
+					key: new PluginKey('secretDeletionGuard'),
+					filterTransaction(tr: any, state: any) {
+						if (!tr.docChanged) return true;
+						if (tr.getMeta('secretDeleteAllowed')) return true;
+						// Undo/redo restores what the user already had; it never stands in for a
+						// deliberate deletion, so it is not gated here.
+						if (tr.getMeta('history$')) return true;
+						const wholeDocReplaced = tr.steps.some(
+							(step: any) => step.from === 0 && typeof step.to === 'number' && step.to >= state.doc.content.size
+						);
+						if (wholeDocReplaced) return true;
+						const removed = removedSecretPayloads(state.doc, tr.doc);
+						if (removed.length === 0) return true;
+						if (secretDeletePrompt) return false;
+						secretDeletePrompt = { payloads: removed, tr, passphrase: '', error: '', busy: false };
+						tick().then(() => secretDeleteInput?.focus());
+						return false;
+					},
+				}),
+			];
+		},
+	});
 
 	async function commitSecretModal() {
 		if (!editor || !secretModal || secretModal.busy) return;
@@ -5670,6 +5771,7 @@
 				MermaidRenderer,
 				PdfEmbed,
 				SecretBlock,
+				SecretDeletionGuard,
 				MathBlock,
 				MathInline,
 				PageBreak,
@@ -9218,6 +9320,45 @@
 					<button type="button" onclick={cancelSecretModal} disabled={secretModal.busy}>{$ui("ui.cancel")}</button>
 					<button type="button" class="primary" onclick={commitSecretModal} disabled={secretModal.busy || !secretModal.text || !secretModal.passphrase || !secretModal.confirmPassphrase}>
 						{secretModal.busy ? $ui("ui.encrypting") : $ui("ui.encrypt")}
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+{/if}
+
+{#if secretDeletePrompt}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="math-modal-overlay" onclick={(e) => closeFromOverlay(e, cancelSecretDelete)} onkeydown={(e) => closeOnEscape(e, cancelSecretDelete)}>
+		<div class="math-modal secret-modal" role="dialog" aria-modal="true" aria-label={$ui("ui.delete_secret_block")} tabindex="-1">
+			<div class="math-modal-header">
+				<span>{$ui("ui.delete_secret_block")}</span>
+				<button type="button" class="math-modal-close" onclick={cancelSecretDelete} aria-label={$ui("ui.close")}>
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+				</button>
+			</div>
+			<div class="secret-modal-fields">
+				<input
+					type="password"
+					placeholder={$ui("ui.passphrase")}
+					autocomplete="current-password"
+					bind:value={secretDeletePrompt.passphrase}
+					bind:this={secretDeleteInput}
+					onkeydown={(e) => {
+						if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); confirmSecretDelete(); }
+						if (e.key === 'Escape') { e.preventDefault(); cancelSecretDelete(); }
+					}}
+				/>
+			</div>
+			{#if secretDeletePrompt.error}
+				<div class="secret-modal-error">{secretDeletePrompt.error}</div>
+			{/if}
+			<div class="math-modal-footer">
+				<span class="math-modal-hint">{$ui("ui.delete_secret_block_hint")}</span>
+				<div class="math-modal-actions">
+					<button type="button" onclick={cancelSecretDelete} disabled={secretDeletePrompt.busy}>{$ui("ui.cancel")}</button>
+					<button type="button" class="primary" onclick={confirmSecretDelete} disabled={secretDeletePrompt.busy || !secretDeletePrompt.passphrase}>
+						{$ui("ui.delete_action")}
 					</button>
 				</div>
 			</div>
