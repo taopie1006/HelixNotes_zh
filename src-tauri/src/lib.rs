@@ -350,7 +350,11 @@ pub fn run() {
             }
         }));
 
-        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+        // The updater plugin is deliberately not registered. This branch ships without a
+        // `plugins.updater` entry, and the plugin's init deserializes a missing config as
+        // null and panics, which made every build exit immediately on startup. Registering
+        // it only to satisfy a config skeleton would still leave a dead "check for updates"
+        // path that could pull the upstream (non-Chinese) build back onto this branch.
         let window_state_builder = tauri_plugin_window_state::Builder::default();
         #[cfg(target_os = "linux")]
         let window_state_builder = window_state_builder.with_state_flags(
