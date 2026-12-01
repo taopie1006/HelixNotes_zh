@@ -1,0 +1,90 @@
+name: Windows Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.18.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (NSIS installer only)
+        run: pnpm tauri build --bundles nsis
+
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path portable | Out-Null
+          Copy-Item src-tauri/target/release/HelixNotes.exe portable/
+          Compress-Archive -Path portable/* -DestinationPath "HelixNotes_${{ github.ref_name }}_x64-portable.zip"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: helixnotes-windows-${{ github.ref_name }}
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            HelixNotes_*_x64-portable.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: HelixNotes 中文版 ${{ github.ref_name }}
+          body: |
+            HelixNotes 中文版 ${{ github.ref_name }}，基于上游 v1.3.8。
+
+            ### 本版改动
+            - 新增繁體中文介面（臺灣用語），香港、澳門系統共用同一詞條
+            - 修復側邊欄父筆記本筆記數顯示為 0 的問題
+            - 版本號與上游獨立編號
+
+            ### 下载
+            - `HelixNotes_*_x64-setup.exe`：安装版，装到当前用户目录，不需要管理员权限
+            - `HelixNotes_*_x64-portable.zip`：便携版，解压即用（类似绿色版），不改注册表
+
+            ### 关于安全提示
+            安装包未做代码签名（证书需付费购买），Windows 可能提示「已保护你的电脑」。
+
+            点「更多信息」→「仍要运行」即可。便携版解压后直接运行 `HelixNotes.exe`，通常不会弹出该提示。
+
+            上游项目：[gitlab.com/ArkHost/HelixNotes](https://gitlab.com/ArkHost/HelixNotes)（作者 Yuri Karamian，AGPL-3.0-or-later）
+          files: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            HelixNotes_*_x64-portable.zip
+          draft: false
+          prerelease: false
