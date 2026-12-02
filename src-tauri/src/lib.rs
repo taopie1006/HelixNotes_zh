@@ -23,7 +23,7 @@ use tauri_plugin_fs::FsExt;
 use tauri::{
     image::Image,
     menu::{MenuBuilder, MenuItemBuilder},
-    tray::TrayIconBuilder,
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -198,8 +198,7 @@ pub fn run() {
             commands::set_font_family,
             commands::set_line_height,
             commands::set_ui_scale,
-            commands::set_sidebar_font_scale,
-            commands::set_notelist_font_scale,
+            commands::set_panel_font_size,
             commands::set_content_width,
             commands::get_notebooks,
             commands::count_root_notes,
@@ -457,6 +456,9 @@ fn setup_tray(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 .unwrap_or_else(|_| app.default_window_icon().cloned().unwrap()),
         )
         .menu(&menu)
+        // Left click opens the window; the menu belongs to the right button only. Letting the
+        // left button open both is what made the right-click menu flash and vanish.
+        .show_menu_on_left_click(false)
         .tooltip("HelixNotes")
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => {
@@ -472,7 +474,14 @@ fn setup_tray(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
-            if let tauri::tray::TrayIconEvent::Click { .. } = event {
+            // Only a left-button release restores the window. Acting on right clicks stole
+            // focus from the context menu, so it closed the moment it opened.
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
                 if let Some(window) = tray.app_handle().get_webview_window("main") {
                     let _ = window.show();
                     let _ = window.unminimize();

@@ -1912,6 +1912,7 @@
 
 <style>
 	.note-list {
+		font-size: var(--panel-font-base);
 		display: flex;
 		flex-direction: column;
 		height: 100%;
@@ -1935,7 +1936,7 @@
 		gap: 6px;
 		min-width: 0;
 		font-weight: 600;
-		font-size: calc(14px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1);
 		color: var(--text-primary);
 	}
 
@@ -1979,7 +1980,7 @@
 
 	.note-list-section {
 		padding: 14px 12px 4px;
-		font-size: calc(0.7rem * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -2038,7 +2039,7 @@
 	}
 
 	.selection-count {
-		font-size: calc(12px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		font-weight: 600;
 		color: var(--text-accent);
 	}
@@ -2056,7 +2057,7 @@
 		background: none;
 		border: 1px solid var(--border-color);
 		color: var(--text-primary);
-		font-size: calc(11px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7857);
 		padding: 3px 10px;
 		border-radius: 4px;
 		cursor: pointer;
@@ -2153,7 +2154,7 @@
 		justify-content: space-between;
 		padding: 10px 12px;
 		border-bottom: 1px solid var(--border-light);
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		font-weight: 600;
 		color: var(--text-primary);
 	}
@@ -2173,7 +2174,7 @@
 		border: none;
 		background: none;
 		color: var(--text-primary);
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		cursor: pointer;
 		border-radius: 6px;
 		text-align: left;
@@ -2185,7 +2186,7 @@
 
 	.note-title {
 		font-weight: 500;
-		font-size: inherit;
+		font-size: var(--panel-font-base);
 		color: var(--text-primary);
 		display: flex;
 		align-items: center;
@@ -2212,7 +2213,7 @@
 	}
 
 	.note-date-compact {
-		font-size: calc(11px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7857);
 		color: var(--text-tertiary);
 		flex-shrink: 0;
 		white-space: nowrap;
@@ -2229,7 +2230,7 @@
 	}
 
 	.note-preview {
-		font-size: calc(0.85em * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.85);
 		color: var(--text-tertiary);
 		margin-top: 2px;
 		overflow: hidden;
@@ -2254,7 +2255,7 @@
 	}
 
 	.note-notebook {
-		font-size: calc(0.78em * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.78);
 		color: var(--text-tertiary);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -2264,18 +2265,18 @@
 
 	.note-meta-sep {
 		color: var(--text-tertiary);
-		font-size: calc(0.78em * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.78);
 		flex-shrink: 0;
 	}
 
 	.note-compact-row .note-notebook {
-		font-size: calc(10px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7143);
 		max-width: 80px;
 		flex-shrink: 0;
 	}
 
 	.note-date {
-		font-size: calc(0.78em * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.78);
 		color: var(--text-tertiary);
 		flex-shrink: 0;
 		white-space: nowrap;
@@ -2296,7 +2297,7 @@
 		border-radius: 4px;
 		background: var(--bg-primary);
 		color: var(--text-primary);
-		font-size: inherit;
+		font-size: var(--panel-font-base);
 		outline: none;
 	}
 
@@ -2307,7 +2308,7 @@
 		justify-content: center;
 		padding: 48px 16px;
 		color: var(--text-tertiary);
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 	}
 
 	.btn-link {
@@ -2315,7 +2316,7 @@
 		border: none;
 		color: var(--text-accent);
 		cursor: pointer;
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		margin-top: 8px;
 	}
 
@@ -2343,7 +2344,7 @@
 		border: none;
 		background: none;
 		color: var(--text-primary);
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		cursor: pointer;
 		border-radius: 4px;
 		text-align: left;
@@ -2370,7 +2371,7 @@
 	.context-empty {
 		padding: 8px 12px;
 		color: var(--text-tertiary);
-		font-size: calc(12px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		text-align: center;
 	}
 
@@ -2410,7 +2411,7 @@
 		align-items: center;
 		justify-content: space-between;
 		padding: 3px 12px;
-		font-size: calc(12px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 	}
 
 	.tag-edit-name {
@@ -2446,7 +2447,7 @@
 
 	.sort-menu-title {
 		padding: 6px 12px 4px;
-		font-size: calc(11px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7857);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
@@ -2462,7 +2463,7 @@
 		border: none;
 		background: none;
 		color: var(--text-primary);
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		cursor: pointer;
 		border-radius: 6px;
 		text-align: left;
@@ -2479,7 +2480,7 @@
 	.sort-check {
 		margin-left: auto;
 		color: var(--accent);
-		font-size: calc(14px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1);
 	}
 
 	.note-item.qa-drag-above,
@@ -2506,7 +2507,7 @@
 	}
 
 	.note-list.mobile .list-title {
-		font-size: calc(16px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.1429);
 	}
 
 	.note-list.mobile .icon-btn {
@@ -2537,11 +2538,11 @@
 	}
 
 	.note-list.mobile .note-title {
-		font-size: calc(15px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.note-list.mobile .note-preview {
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		margin-top: 4px;
 	}
 
@@ -2550,26 +2551,26 @@
 	}
 
 	.note-list.mobile .note-date {
-		font-size: calc(12px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 	}
 
 	.note-list.mobile :global(.tag-label.tone-accent) {
-		font-size: calc(11px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7857);
 		padding: 2px 6px;
 	}
 
 	.note-list.mobile .rename-input {
 		padding: 10px 12px;
-		font-size: calc(15px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.note-list.mobile .empty-state {
 		padding: 64px 24px;
-		font-size: calc(15px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.note-list.mobile .btn-link {
-		font-size: calc(15px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.note-list.mobile .selection-bar {
@@ -2580,12 +2581,12 @@
 	}
 
 	.note-list.mobile .selection-count {
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 	}
 
 	.note-list.mobile .selection-action {
 		padding: 6px 14px;
-		font-size: calc(13px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		min-height: 36px;
 		border-radius: 10px;
 	}
@@ -2600,7 +2601,7 @@
 
 	.context-menu.mobile button {
 		padding: 12px 16px;
-		font-size: calc(15px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 		min-height: 44px;
 		border-radius: 8px;
 	}
@@ -2613,7 +2614,7 @@
 
 	.sort-menu.mobile button {
 		padding: 12px 16px;
-		font-size: calc(15px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 		min-height: 44px;
 		border-radius: 8px;
 	}
@@ -2626,12 +2627,12 @@
 
 	.note-list.mobile .batch-move-header {
 		padding: 14px 16px;
-		font-size: calc(15px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.note-list.mobile .batch-move-picker .move-picker-list button {
 		padding: 12px 16px;
-		font-size: calc(15px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 		min-height: 44px;
 	}
 
@@ -2673,7 +2674,7 @@
 		padding: 3px 8px;
 		border: none;
 		border-radius: 4px;
-		font-size: calc(0.75rem * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		cursor: pointer;
 		background: var(--bg-hover);
 		color: var(--text-secondary);
@@ -2737,7 +2738,7 @@
 	}
 
 	.cal-title {
-		font-size: calc(0.8rem * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9143);
 		font-weight: 600;
 		color: var(--text-primary);
 		background: none;
@@ -2758,7 +2759,7 @@
 	}
 
 	.cal-head {
-		font-size: calc(0.65rem * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7429);
 		color: var(--text-secondary);
 		text-align: center;
 		padding: 2px 0;
@@ -2771,7 +2772,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: calc(12px * var(--notelist-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		border: 1px solid transparent;
 		border-radius: 6px;
 		background: none;

@@ -1384,12 +1384,13 @@
 <style>
 	.sidebar-error {
 		padding: 8px;
-		font-size: calc(12px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		color: var(--text-secondary);
 		overflow-wrap: anywhere;
 	}
 
 	.sidebar {
+		font-size: var(--panel-font-base);
 		display: flex;
 		flex-direction: column;
 		height: 100%;
@@ -1453,7 +1454,7 @@
 		background: none;
 		border-radius: 6px;
 		color: var(--text-secondary);
-		font-size: inherit;
+		font-size: var(--panel-font-base);
 		cursor: pointer;
 		transition: all 0.1s;
 	}
@@ -1513,7 +1514,7 @@
 	}
 
 	.section-title {
-		font-size: calc(11px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7857);
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
@@ -1576,7 +1577,7 @@
 		margin: 0 2px 0 6px;
 		padding: 2px 5px;
 		color: var(--text-tertiary);
-		font-size: inherit;
+		font-size: var(--panel-font-base);
 		white-space: nowrap;
 		flex-shrink: 0;
 		border: none;
@@ -1591,7 +1592,7 @@
 	}
 
 	.new-notebook-parent-x {
-		font-size: calc(13px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		line-height: 1;
 		opacity: 0.7;
 	}
@@ -1603,7 +1604,7 @@
 		border: none;
 		background: transparent;
 		color: var(--text-primary);
-		font-size: inherit;
+		font-size: var(--panel-font-base);
 		outline: none;
 	}
 
@@ -1614,7 +1615,7 @@
 		border-radius: 4px;
 		background: var(--bg-primary);
 		color: var(--text-primary);
-		font-size: inherit;
+		font-size: var(--panel-font-base);
 		outline: none;
 	}
 
@@ -1636,7 +1637,7 @@
 		background: none;
 		border-radius: 6px;
 		color: var(--text-secondary);
-		font-size: inherit;
+		font-size: var(--panel-font-base);
 		cursor: pointer;
 		transition: all 0.1s;
 	}
@@ -1720,7 +1721,7 @@
 	}
 
 	.notebook-count {
-		font-size: calc(11px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7857);
 		color: var(--text-tertiary);
 		margin-left: 2px;
 	}
@@ -1786,7 +1787,7 @@
 		background: none;
 		border-radius: 6px;
 		color: var(--text-secondary);
-		font-size: inherit;
+		font-size: var(--panel-font-base);
 		cursor: pointer;
 		transition: all 0.1s;
 	}
@@ -1807,7 +1808,7 @@
 	}
 
 	.tag-count {
-		font-size: calc(11px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7857);
 		color: var(--text-tertiary);
 	}
 
@@ -1854,7 +1855,7 @@
 		border: none;
 		background: none;
 		color: var(--text-primary);
-		font-size: calc(13px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.9286);
 		cursor: pointer;
 		border-radius: 4px;
 		text-align: left;
@@ -1920,14 +1921,14 @@
 
 	.icon-picker-header h3 {
 		color: var(--text-primary);
-		font-size: calc(15px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 		font-weight: 650;
 	}
 
 	.icon-picker-header p {
 		margin-top: 2px;
 		color: var(--text-tertiary);
-		font-size: calc(12px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 	}
 
 	.icon-picker-close {
@@ -1975,7 +1976,7 @@
 		max-width: 100%;
 		overflow: hidden;
 		color: var(--text-tertiary);
-		font-size: calc(10px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7143);
 		line-height: 1.1;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -2004,7 +2005,7 @@
 		border-radius: 8px;
 		background: transparent;
 		color: var(--text-tertiary);
-		font-size: calc(12px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		cursor: pointer;
 	}
 
@@ -2022,7 +2023,7 @@
 
 	.icon-color-label {
 		color: var(--text-secondary);
-		font-size: calc(12px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		font-weight: 600;
 	}
 
@@ -2084,7 +2085,7 @@
 		flex: 0 0 100%;
 		margin: 2px 0 0;
 		color: var(--text-tertiary);
-		font-size: calc(11px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.7857);
 		line-height: 1.3;
 		text-align: center;
 	}
@@ -2100,7 +2101,7 @@
 		border-radius: 8px;
 		background: var(--bg-secondary);
 		color: var(--text-secondary);
-		font-size: calc(12px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		cursor: pointer;
 	}
 
@@ -2133,12 +2134,12 @@
 
 	.icon-picker-overlay.mobile .icon-picker-more {
 		min-height: 44px;
-		font-size: calc(14px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1);
 	}
 
 	.icon-picker-overlay.mobile .icon-picker-actions button {
 		min-height: 44px;
-		font-size: calc(14px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1);
 	}
 
 	.delete-confirm-overlay {
@@ -2162,13 +2163,13 @@
 
 	.delete-confirm h4 {
 		margin: 0 0 8px;
-		font-size: calc(14px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1);
 		color: var(--text-primary);
 	}
 
 	.delete-confirm p {
 		margin: 0 0 16px;
-		font-size: calc(12.5px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8929);
 		color: var(--text-secondary);
 		line-height: 1.4;
 	}
@@ -2185,7 +2186,7 @@
 		border-radius: 6px;
 		background: var(--bg-secondary);
 		color: var(--text-primary);
-		font-size: calc(12px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		cursor: pointer;
 	}
 
@@ -2199,7 +2200,7 @@
 		border-radius: 6px;
 		background: var(--danger, #e53e3e);
 		color: white;
-		font-size: calc(12px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 		font-weight: 600;
 		cursor: pointer;
 	}
@@ -2231,7 +2232,7 @@
 
 	.sidebar.mobile .nav-item {
 		padding: 12px 14px;
-		font-size: calc(15px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 		min-height: 48px;
 		gap: 12px;
 	}
@@ -2257,7 +2258,7 @@
 	}
 
 	.sidebar.mobile .section-title {
-		font-size: calc(12px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 0.8571);
 	}
 
 	.sidebar.mobile .icon-btn,
@@ -2271,7 +2272,7 @@
 		padding: 2px 56px 2px 12px;
 		min-height: 48px;
 		gap: 10px;
-		font-size: calc(15px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.sidebar.mobile .notebook-icon {
@@ -2290,23 +2291,23 @@
 
 	.sidebar.mobile .new-notebook-parent {
 		padding: 10px 0 10px 12px;
-		font-size: calc(15px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.sidebar.mobile .new-notebook-input input {
 		padding: 10px 12px;
-		font-size: calc(15px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.sidebar.mobile .rename-input {
 		padding: 10px 12px;
-		font-size: calc(15px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 	}
 
 	.sidebar.mobile .tag-item {
 		padding: 10px 52px 10px 16px;
 		min-height: 44px;
-		font-size: calc(14px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1);
 	}
 
 	.sidebar.mobile .sidebar-footer {
@@ -2328,7 +2329,7 @@
 
 	.context-menu.mobile button {
 		padding: 12px 16px;
-		font-size: calc(15px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.0714);
 		min-height: 44px;
 		border-radius: 8px;
 	}
@@ -2339,17 +2340,17 @@
 	}
 
 	.delete-confirm.mobile h4 {
-		font-size: calc(16px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1.1429);
 	}
 
 	.delete-confirm.mobile p {
-		font-size: calc(14px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1);
 	}
 
 	.delete-confirm.mobile .delete-confirm-cancel,
 	.delete-confirm.mobile .delete-confirm-btn {
 		padding: 10px 20px;
-		font-size: calc(14px * var(--sidebar-font-scale, 1));
+		font-size: calc(var(--panel-font-base) * 1);
 		min-height: 44px;
 	}
 </style>

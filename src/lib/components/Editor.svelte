@@ -20,7 +20,7 @@
 	import Superscript from '@tiptap/extension-superscript';
 	import { Color } from '@tiptap/extension-color';
 	import { TextStyle } from '@tiptap/extension-text-style';
-	import { SmallText } from '$lib/editor/smallText';
+	import { SmallText, type SmallTextSize } from '$lib/editor/smallText';
 	import { CachedCodeBlockLowlight } from '$lib/editor/extensions/cachedCodeBlockLowlight';
 	import { AlwaysResizableTable } from '$lib/editor/tableExtension';
 	import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
@@ -230,6 +230,7 @@
 	let headingDropdown = $state(false);
 	let colorDropdown = $state(false);
 	let highlightDropdown = $state(false);
+	let smallTextDropdown = $state(false);
 	let alignDropdown = $state(false);
 	let insertDropdown = $state(false);
 	let tablePickerOpen = $state(false);
@@ -470,7 +471,7 @@
 		tablePickerHover = { rows: 0, cols: 0 };
 	}
 
-	let anyDropdownOpen = $derived(headingDropdown || colorDropdown || highlightDropdown || alignDropdown || insertDropdown || tablePickerOpen);
+	let anyDropdownOpen = $derived(headingDropdown || colorDropdown || highlightDropdown || alignDropdown || insertDropdown || smallTextDropdown || tablePickerOpen);
 
 	let editorState = $state(0);
 	let editorStateRaf = 0; // RAF handle for batching toolbar updates
@@ -4775,6 +4776,7 @@
 		tablePickerOpen = false;
 		alignDropdown = false;
 		insertDropdown = false;
+		smallTextDropdown = false;
 	}
 
 	function beginToolbarCustomization() {
@@ -5037,12 +5039,13 @@
 		if (event.button === 0 && (event.target as Element).closest('button')) event.preventDefault();
 	}
 
-	type FormattingPicker = 'insert' | 'heading' | 'text-color' | 'highlight' | 'alignment' | 'table';
+	type FormattingPicker = 'insert' | 'heading' | 'text-color' | 'highlight' | 'alignment' | 'small-text' | 'table';
 	function toggleFormattingPicker(event: MouseEvent, picker: FormattingPicker) {
 		event.stopPropagation();
 		const wasOpen = picker === 'insert' ? insertDropdown : picker === 'heading' ? headingDropdown
 			: picker === 'text-color' ? colorDropdown : picker === 'highlight' ? highlightDropdown
-			: picker === 'alignment' ? alignDropdown : tablePickerOpen;
+			: picker === 'alignment' ? alignDropdown : picker === 'small-text' ? smallTextDropdown
+			: tablePickerOpen;
 		closeFormattingDropdowns();
 		const clicked = event.currentTarget as HTMLButtonElement;
 		formattingTrigger = clicked.closest('.fmt-dropdown')
@@ -5054,6 +5057,7 @@
 		else if (picker === 'text-color') colorDropdown = true;
 		else if (picker === 'highlight') highlightDropdown = true;
 		else if (picker === 'alignment') alignDropdown = true;
+		else if (picker === 'small-text') smallTextDropdown = true;
 		else tablePickerOpen = true;
 		if (event.detail === 0) void tick().then(() => formattingBar?.querySelector<HTMLButtonElement>('.fmt-dropdown button')?.focus({ preventScroll: true }));
 	}
@@ -6609,9 +6613,14 @@
 		closeTextContextMenu();
 	}
 
-	function ctxSmallText() {
-		editor?.chain().focus().toggleSmallText().run();
+	function ctxSmallText(size: SmallTextSize) {
+		editor?.chain().focus().toggleSmallText(size).run();
 		closeTextContextMenu();
+	}
+
+	function applySmallText(size: SmallTextSize) {
+		editor?.chain().focus().toggleSmallText(size).run();
+		smallTextDropdown = false;
 	}
 
 	function ctxStrike() {
@@ -8057,9 +8066,21 @@
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 19 8-8"/><path d="m12 19-8-8"/><path d="M20 12h-4c0-1.5.442-2 1.5-2.5S20 8.334 20 7.002c0-.472-.17-.93-.484-1.29a2.105 2.105 0 00-2.617-.436c-.42.239-.738.614-.899 1.06"/></svg>
 		</button>
 	{:else if id === 'small-text'}
-		<button class="fmt-btn" class:active={isEditorActive('smallText')} onclick={() => editor?.chain().focus().toggleSmallText().run()} title={$ui("ui.small_text")}>
-			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 9 5l6 14"/><path d="M5.4 14.2h7.2"/><path d="m16.5 19 2.5-6 2.5 6"/><path d="M17.4 17h3.2"/></svg>
-		</button>
+		<div class="fmt-dropdown-wrap">
+			<button class="fmt-btn" class:active={isEditorActive('smallText')} onclick={(e) => toggleFormattingPicker(e, 'small-text')} aria-haspopup="dialog" aria-expanded={smallTextDropdown} title={$ui("ui.small_text")}>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 9 5l6 14"/><path d="M5.4 14.2h7.2"/><path d="m16.5 19 2.5-6 2.5 6"/><path d="M17.4 17h3.2"/></svg>
+			</button>
+			{#if smallTextDropdown}
+				<div class="fmt-dropdown" role="dialog" aria-label={$ui("ui.formatting_options")} use:positionFormattingPopup>
+					<button class:active={isEditorActive('smallText', { size: 'sm' })} onclick={() => applySmallText('sm')}>
+						<span style="font-size: 13px;">{$ui("ui.small_text")}</span>
+					</button>
+					<button class:active={isEditorActive('smallText', { size: 'xs' })} onclick={() => applySmallText('xs')}>
+						<span style="font-size: 11px;">{$ui("ui.smaller_text")}</span>
+					</button>
+				</div>
+			{/if}
+		</div>
 	{:else if id === 'alignment'}
 		<div class="fmt-dropdown-wrap">
 			<button class="fmt-btn" onclick={(e) => toggleFormattingPicker(e, 'alignment')} aria-haspopup="dialog" aria-expanded={alignDropdown} title={$ui("ui.text_alignment")}>
@@ -9008,9 +9029,13 @@
 				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
 				{$ui("ui.highlight")}
 			</button>
-			<button onclick={ctxSmallText} class:active={isEditorActive('smallText')}>
+			<button onclick={() => ctxSmallText('sm')} class:active={isEditorActive('smallText', { size: 'sm' })}>
 				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 9 5l6 14"/><path d="M5.4 14.2h7.2"/><path d="m16.5 19 2.5-6 2.5 6"/><path d="M17.4 17h3.2"/></svg>
 				{$ui("ui.small_text")}
+			</button>
+			<button onclick={() => ctxSmallText('xs')} class:active={isEditorActive('smallText', { size: 'xs' })}>
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 9 5l6 14"/><path d="M5.4 14.2h7.2"/><path d="m17.5 19 2-5 2 5"/><path d="M18.2 17.4h2.6"/></svg>
+				{$ui("ui.smaller_text")}
 			</button>
 			<button onclick={ctxClearFormatting}>
 				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>

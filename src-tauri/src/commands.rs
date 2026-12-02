@@ -809,17 +809,9 @@ pub fn set_content_width(state: State<'_, AppState>, width: Option<u32>) -> Resu
 }
 
 #[tauri::command]
-pub fn set_sidebar_font_scale(state: State<'_, AppState>, scale: Option<f64>) -> Result<(), String> {
+pub fn set_panel_font_size(state: State<'_, AppState>, size: Option<u32>) -> Result<(), String> {
     let mut config = state.config.lock().map_err(|e| e.to_string())?;
-    config.sidebar_font_scale = scale;
-    save_app_config(&config)?;
-    Ok(())
-}
-
-#[tauri::command]
-pub fn set_notelist_font_scale(state: State<'_, AppState>, scale: Option<f64>) -> Result<(), String> {
-    let mut config = state.config.lock().map_err(|e| e.to_string())?;
-    config.notelist_font_scale = scale;
+    config.panel_font_size = size.filter(|px| (9..=28).contains(px));
     save_app_config(&config)?;
     Ok(())
 }

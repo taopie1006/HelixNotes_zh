@@ -113,12 +113,8 @@ export async function setUiScale(scale: number): Promise<void> {
   return invoke("set_ui_scale", { scale });
 }
 
-export async function setSidebarFontScale(scale: number | null): Promise<void> {
-  return invoke("set_sidebar_font_scale", { scale });
-}
-
-export async function setNoteListFontScale(scale: number | null): Promise<void> {
-  return invoke("set_notelist_font_scale", { scale });
+export async function setPanelFontSize(size: number | null): Promise<void> {
+  return invoke("set_panel_font_size", { size });
 }
 
 export async function setContentWidth(width: number | null): Promise<void> {

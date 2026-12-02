@@ -253,6 +253,9 @@
   --sidebar-width: 220px;
   --notelist-width: 280px;
   --panel-resize-handle: 3px;
+  /* Text size of the sidebar and the note list. One setting drives both panels; when unset
+     they follow the interface font size. Internal sizes are ratios of that base (14px = 1). */
+  --panel-font-base: var(--panel-font-size, var(--editor-font-size, 14px));
   /* Monospace / code font (self-hosted JetBrains Mono, see @font-face above) */
   --font-mono:
     "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, monospace;
@@ -1365,6 +1368,16 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   user-select: none;
+}
+
+/* Two-step small text in the editor and preview (`<small>` / `<small class="xs">`).
+   Markdown has no size syntax, so the size lives in the tag itself. */
+small {
+  font-size: 0.85em;
+}
+
+small.xs {
+  font-size: 0.72em;
 }
 
 /* Scrollbar styling */

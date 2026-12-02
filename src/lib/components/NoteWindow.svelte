@@ -31,7 +31,6 @@
 	const isMac = navigator.platform.startsWith('Mac');
 	let editor = $state<Editor>(null!);
 	let unlistenFileChange: (() => void) | null = null;
-	let unlistenUiScale: (() => void) | null = null;
 	let unlistenClose: (() => void) | null = null;
 	let unlistenVaultRestored: (() => void) | null = null;
 	let removeMobileFlushListeners: (() => void) | null = null;
@@ -92,11 +91,12 @@
 		}
 	}
 
-	async function applyUiScale(scale: number) {
+	// Older builds applied the app-wide interface zoom to detached note windows too; reset it.
+	async function resetZoom() {
 		try {
-			await appWebview.setZoom(scale);
+			await appWebview.setZoom(1);
 		} catch (e) {
-			console.error('Failed to apply interface scale to note window:', e);
+			console.error('Failed to reset interface scale on note window:', e);
 		}
 	}
 
@@ -148,15 +148,7 @@
 				return;
 			}
 
-			const scaleListener = await listen<number>('ui-scale-changed', (event) => {
-				if (isCurrentOwner()) void applyUiScale(event.payload);
-			});
-			if (!isCurrentOwner()) {
-				scaleListener();
-				return;
-			}
-			unlistenUiScale = scaleListener;
-			await applyUiScale($appConfig?.ui_scale ?? 1);
+			await resetZoom();
 			if (!isCurrentOwner()) return;
 
 			try {
@@ -243,7 +235,6 @@
 		unlistenFileChange?.();
 		unlistenVaultRestored?.();
 		removeMobileFlushListeners?.();
-		unlistenUiScale?.();
 		unlistenClose?.();
 	});
 </script>

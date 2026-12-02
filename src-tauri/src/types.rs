@@ -201,12 +201,9 @@ pub struct AppConfig {
     pub line_height: Option<f64>,
     #[serde(default)]
     pub ui_scale: Option<f64>,
-    /// Text-only font scale for the sidebar notebook tree, independent of `ui_scale`.
+    /// Text size in px shared by the sidebar and the notes list. `None` follows `font_size`.
     #[serde(default)]
-    pub sidebar_font_scale: Option<f64>,
-    /// Text-only font scale for the notes list panel, independent of `ui_scale`.
-    #[serde(default)]
-    pub notelist_font_scale: Option<f64>,
+    pub panel_font_size: Option<u32>,
     #[serde(default)]
     pub content_width: Option<u32>,
     #[serde(default)]
@@ -385,8 +382,7 @@ impl Default for AppConfig {
             font_family: None,
             line_height: None,
             ui_scale: None,
-            sidebar_font_scale: None,
-            notelist_font_scale: None,
+            panel_font_size: None,
             content_width: None,
             compact_notes: false,
             show_note_dates: true,

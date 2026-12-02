@@ -59,6 +59,16 @@ function applyAndroidViewportScale(scale: number) {
 	}
 }
 
+/** Undo any webview zoom left over from older builds that shipped interface scaling. */
+export async function resetWebviewZoom() {
+	if (isAndroid) return;
+	try {
+		await getCurrentWebview().setZoom(1);
+	} catch (e) {
+		console.error('Failed to reset interface scale:', e);
+	}
+}
+
 export async function applyUiScale(scale: number) {
 	if (isAndroid) {
 		applyAndroidViewportScale(scale);

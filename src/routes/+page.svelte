@@ -3,9 +3,8 @@
 	import { tr } from '$lib/i18n';
 	import { appConfig, vaultReady, theme, activeNotePath } from '$lib/stores/app';
 	import { getAppConfig, openVault, restoreExternalVault, setFontSize } from '$lib/api';
-	import { darkThemes, isIOS, isMobile } from '$lib/platform';
-	import { getWheelFontSizeAction } from '$lib/utils/editor-zoom';
-	import { applyUiScale, defaultUiScale } from '$lib/ui-scale';
+	import { darkThemes, isAndroid, isIOS, isMobile } from '$lib/platform';
+	import { applyUiScale, resetWebviewZoom, defaultUiScale } from '$lib/ui-scale';
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { mcpBusy, mcpWindowReady } from '$lib/utils/mcp-editor';
@@ -129,24 +128,10 @@
 			}
 		};
 
-		const handleWheel = (event: WheelEvent) => {
-			const action = getWheelFontSizeAction(
-				event,
-				$appConfig?.scroll_to_change_font_size ?? true
-			);
-			if (action === 'ignore') return;
-			event.preventDefault();
-			event.stopPropagation();
-			if (action === 'increase') zoomEditor(1);
-			else if (action === 'decrease') zoomEditor(-1);
-		};
-
 		window.addEventListener('keydown', handleKeydown);
-		window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
 
 		return () => {
 			window.removeEventListener('keydown', handleKeydown);
-			window.removeEventListener('wheel', handleWheel, { capture: true });
 		};
 	}
 
@@ -212,11 +197,8 @@
 
 			// Apply saved font settings
 			if (config.font_size) applyEditorFontSize(config.font_size);
-			if (config.sidebar_font_scale && config.sidebar_font_scale !== 1) {
-				document.documentElement.style.setProperty('--sidebar-font-scale', String(config.sidebar_font_scale));
-			}
-			if (config.notelist_font_scale && config.notelist_font_scale !== 1) {
-				document.documentElement.style.setProperty('--notelist-font-scale', String(config.notelist_font_scale));
+			if (config.panel_font_size) {
+				document.documentElement.style.setProperty('--panel-font-size', `${config.panel_font_size}px`);
 			}
 			if (config.line_height) {
 				document.documentElement.style.setProperty('--editor-line-height', String(config.line_height));
@@ -277,9 +259,10 @@
 				}
 			}
 
-			// Apply saved interface scale (or the platform default) to desktop windows and Android.
-			const uiScale = config.ui_scale ?? defaultUiScale;
-			if (uiScale !== 1) await applyUiScale(uiScale);
+			// Interface scaling is Android-only (phones need the larger default). On desktop the
+			// font size setting covers readability, and older builds may have left a zoom behind.
+			if (isAndroid) await applyUiScale(defaultUiScale);
+			else await resetWebviewZoom();
 			await revealStartupWindow();
 			removeEditorZoomShortcuts = installEditorZoomShortcuts();
 
