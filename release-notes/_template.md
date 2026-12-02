@@ -1,4 +1,4 @@
-HelixNotes 中文版 {{TAG}}，基于上游 v1.3.8。
+HelixNotes_zh 中文版 {{TAG}}，基于上游 v1.3.8。
 
 ### 本版改动
 {{CHANGES}}
