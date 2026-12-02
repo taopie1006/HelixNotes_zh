@@ -49,6 +49,8 @@ jobs:
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
+          # Manual runs use the branch name, which may contain slashes; keep it a valid filename.
+          $tag = $tag -replace '[^0-9A-Za-z._-]', '-'
           New-Item -ItemType Directory -Force -Path dist, portable | Out-Null
           $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
           Copy-Item $installer.FullName "dist/HelixNotes_zh_${tag}_x64-setup.exe"
