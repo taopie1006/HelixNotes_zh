@@ -4,8 +4,8 @@ HelixNotes_zh 中文版 {{TAG}}，基于上游 v1.3.8。
 {{CHANGES}}
 
 ### 下载
-- `HelixNotes_*_x64-setup.exe`：安装版，装到当前用户目录，不需要管理员权限
-- `HelixNotes_*_x64-portable.zip`：便携版，解压即用（类似绿色版），不改注册表
+- `HelixNotes_zh_*_x64-setup.exe`：安装版，装到当前用户目录，不需要管理员权限
+- `HelixNotes_zh_*_x64-portable.zip`：便携版，解压即用（类似绿色版），不改注册表
 
 ### 关于安全提示
 安装包未签名，Windows 可能提示「已保护你的电脑」。
