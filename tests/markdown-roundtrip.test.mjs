@@ -51,7 +51,7 @@ const schema = new Schema({
     link: { attrs: { href: {} } },
     bold: {},
     italic: {},
-    smallText: {},
+    smallText: { attrs: { size: { default: 'sm' } } },
     code: {},
     wikiLink: {
       attrs: {
@@ -66,6 +66,7 @@ const markdown = new MarkdownIt({ html: true, linkify: false, breaks: false });
 const bold = schema.marks.bold.create();
 const italic = schema.marks.italic.create();
 const small = schema.marks.smallText.create();
+const smallXs = schema.marks.smallText.create({ size: 'xs' });
 const link = schema.marks.link.create({ href: 'https://example.com' });
 
 function paragraph(segments) {
@@ -124,6 +125,17 @@ test('writes small text as HTML that renders back to the same mark', () => {
     ],
     'caption <small>note</small>',
     '<p>caption <small>note</small></p>'
+  );
+});
+
+test('writes the smaller step as a class so it survives the round trip', () => {
+  assertMarkdown(
+    [
+      { text: 'caption ', marks: [] },
+      { text: 'note', marks: [smallXs] }
+    ],
+    'caption <small class="xs">note</small>',
+    '<p>caption <small class="xs">note</small></p>'
   );
 });
 
