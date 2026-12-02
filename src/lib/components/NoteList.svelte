@@ -41,7 +41,7 @@
 		createDailyNote,
 		revealFile
 	} from '$lib/api';
-	import { formatRelativeTime, formatDate } from '$lib/utils/time';
+	import { formatDate, formatLocalDate } from '$lib/utils/time';
 	import { openNoteWindow } from '$lib/utils/window';
 	import { encodeNoteDragPaths } from '$lib/utils/note-drag';
 	import { tagIterationKey } from '$lib/utils/tag-styles';
@@ -1596,7 +1596,7 @@
 							{#if getNotebookPath(note)}
 								<span class="note-notebook">{getNotebookPath(note)}</span>
 							{/if}
-							{#if showDates}<span class="note-date-compact" title={$ui("ui.created_modified", { value0: formatDate(note.meta.created, $locale), value1: formatDate(note.meta.modified, $locale) })}>{formatRelativeTime($sortMode === 'created' ? note.meta.created : note.meta.modified, $locale)}</span>{/if}
+							{#if showDates}<span class="note-date-compact" title={$ui("ui.created_modified", { value0: formatDate(note.meta.created, $locale), value1: formatDate(note.meta.modified, $locale) })}>{formatLocalDate(new Date(note.meta.created))}</span>{/if}
 						</div>
 					{:else}
 						<div class="note-title">
@@ -1620,7 +1620,7 @@
 									<span class="note-notebook">{getNotebookPath(note)}</span>
 									{#if showDates}<span class="note-meta-sep">&middot;</span>{/if}
 								{/if}
-								{#if showDates}<span class="note-date" title={$ui("ui.created_modified", { value0: formatDate(note.meta.created, $locale), value1: formatDate(note.meta.modified, $locale) })}>{formatRelativeTime($sortMode === 'created' ? note.meta.created : note.meta.modified, $locale)}</span>{/if}
+								{#if showDates}<span class="note-date" title={$ui("ui.created_modified", { value0: formatDate(note.meta.created, $locale), value1: formatDate(note.meta.modified, $locale) })}>{formatLocalDate(new Date(note.meta.created))}</span>{/if}
 							</span>
 							{/if}
 							{#if note.meta.tags.length > 0}
@@ -1935,7 +1935,7 @@
 		gap: 6px;
 		min-width: 0;
 		font-weight: 600;
-		font-size: 14px;
+		font-size: calc(14px * var(--notelist-font-scale, 1));
 		color: var(--text-primary);
 	}
 
@@ -1979,7 +1979,7 @@
 
 	.note-list-section {
 		padding: 14px 12px 4px;
-		font-size: 0.7rem;
+		font-size: calc(0.7rem * var(--notelist-font-scale, 1));
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -2038,7 +2038,7 @@
 	}
 
 	.selection-count {
-		font-size: 12px;
+		font-size: calc(12px * var(--notelist-font-scale, 1));
 		font-weight: 600;
 		color: var(--text-accent);
 	}
@@ -2056,7 +2056,7 @@
 		background: none;
 		border: 1px solid var(--border-color);
 		color: var(--text-primary);
-		font-size: 11px;
+		font-size: calc(11px * var(--notelist-font-scale, 1));
 		padding: 3px 10px;
 		border-radius: 4px;
 		cursor: pointer;
@@ -2153,7 +2153,7 @@
 		justify-content: space-between;
 		padding: 10px 12px;
 		border-bottom: 1px solid var(--border-light);
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 		font-weight: 600;
 		color: var(--text-primary);
 	}
@@ -2173,7 +2173,7 @@
 		border: none;
 		background: none;
 		color: var(--text-primary);
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 		cursor: pointer;
 		border-radius: 6px;
 		text-align: left;
@@ -2212,7 +2212,7 @@
 	}
 
 	.note-date-compact {
-		font-size: 11px;
+		font-size: calc(11px * var(--notelist-font-scale, 1));
 		color: var(--text-tertiary);
 		flex-shrink: 0;
 		white-space: nowrap;
@@ -2229,7 +2229,7 @@
 	}
 
 	.note-preview {
-		font-size: 0.85em;
+		font-size: calc(0.85em * var(--notelist-font-scale, 1));
 		color: var(--text-tertiary);
 		margin-top: 2px;
 		overflow: hidden;
@@ -2254,7 +2254,7 @@
 	}
 
 	.note-notebook {
-		font-size: 0.78em;
+		font-size: calc(0.78em * var(--notelist-font-scale, 1));
 		color: var(--text-tertiary);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -2264,18 +2264,18 @@
 
 	.note-meta-sep {
 		color: var(--text-tertiary);
-		font-size: 0.78em;
+		font-size: calc(0.78em * var(--notelist-font-scale, 1));
 		flex-shrink: 0;
 	}
 
 	.note-compact-row .note-notebook {
-		font-size: 10px;
+		font-size: calc(10px * var(--notelist-font-scale, 1));
 		max-width: 80px;
 		flex-shrink: 0;
 	}
 
 	.note-date {
-		font-size: 0.78em;
+		font-size: calc(0.78em * var(--notelist-font-scale, 1));
 		color: var(--text-tertiary);
 		flex-shrink: 0;
 		white-space: nowrap;
@@ -2307,7 +2307,7 @@
 		justify-content: center;
 		padding: 48px 16px;
 		color: var(--text-tertiary);
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 	}
 
 	.btn-link {
@@ -2315,7 +2315,7 @@
 		border: none;
 		color: var(--text-accent);
 		cursor: pointer;
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 		margin-top: 8px;
 	}
 
@@ -2343,7 +2343,7 @@
 		border: none;
 		background: none;
 		color: var(--text-primary);
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 		cursor: pointer;
 		border-radius: 4px;
 		text-align: left;
@@ -2370,7 +2370,7 @@
 	.context-empty {
 		padding: 8px 12px;
 		color: var(--text-tertiary);
-		font-size: 12px;
+		font-size: calc(12px * var(--notelist-font-scale, 1));
 		text-align: center;
 	}
 
@@ -2410,7 +2410,7 @@
 		align-items: center;
 		justify-content: space-between;
 		padding: 3px 12px;
-		font-size: 12px;
+		font-size: calc(12px * var(--notelist-font-scale, 1));
 	}
 
 	.tag-edit-name {
@@ -2446,7 +2446,7 @@
 
 	.sort-menu-title {
 		padding: 6px 12px 4px;
-		font-size: 11px;
+		font-size: calc(11px * var(--notelist-font-scale, 1));
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
@@ -2462,7 +2462,7 @@
 		border: none;
 		background: none;
 		color: var(--text-primary);
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 		cursor: pointer;
 		border-radius: 6px;
 		text-align: left;
@@ -2479,7 +2479,7 @@
 	.sort-check {
 		margin-left: auto;
 		color: var(--accent);
-		font-size: 14px;
+		font-size: calc(14px * var(--notelist-font-scale, 1));
 	}
 
 	.note-item.qa-drag-above,
@@ -2506,7 +2506,7 @@
 	}
 
 	.note-list.mobile .list-title {
-		font-size: 16px;
+		font-size: calc(16px * var(--notelist-font-scale, 1));
 	}
 
 	.note-list.mobile .icon-btn {
@@ -2537,11 +2537,11 @@
 	}
 
 	.note-list.mobile .note-title {
-		font-size: 15px;
+		font-size: calc(15px * var(--notelist-font-scale, 1));
 	}
 
 	.note-list.mobile .note-preview {
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 		margin-top: 4px;
 	}
 
@@ -2550,26 +2550,26 @@
 	}
 
 	.note-list.mobile .note-date {
-		font-size: 12px;
+		font-size: calc(12px * var(--notelist-font-scale, 1));
 	}
 
 	.note-list.mobile :global(.tag-label.tone-accent) {
-		font-size: 11px;
+		font-size: calc(11px * var(--notelist-font-scale, 1));
 		padding: 2px 6px;
 	}
 
 	.note-list.mobile .rename-input {
 		padding: 10px 12px;
-		font-size: 15px;
+		font-size: calc(15px * var(--notelist-font-scale, 1));
 	}
 
 	.note-list.mobile .empty-state {
 		padding: 64px 24px;
-		font-size: 15px;
+		font-size: calc(15px * var(--notelist-font-scale, 1));
 	}
 
 	.note-list.mobile .btn-link {
-		font-size: 15px;
+		font-size: calc(15px * var(--notelist-font-scale, 1));
 	}
 
 	.note-list.mobile .selection-bar {
@@ -2580,12 +2580,12 @@
 	}
 
 	.note-list.mobile .selection-count {
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 	}
 
 	.note-list.mobile .selection-action {
 		padding: 6px 14px;
-		font-size: 13px;
+		font-size: calc(13px * var(--notelist-font-scale, 1));
 		min-height: 36px;
 		border-radius: 10px;
 	}
@@ -2600,7 +2600,7 @@
 
 	.context-menu.mobile button {
 		padding: 12px 16px;
-		font-size: 15px;
+		font-size: calc(15px * var(--notelist-font-scale, 1));
 		min-height: 44px;
 		border-radius: 8px;
 	}
@@ -2613,7 +2613,7 @@
 
 	.sort-menu.mobile button {
 		padding: 12px 16px;
-		font-size: 15px;
+		font-size: calc(15px * var(--notelist-font-scale, 1));
 		min-height: 44px;
 		border-radius: 8px;
 	}
@@ -2626,12 +2626,12 @@
 
 	.note-list.mobile .batch-move-header {
 		padding: 14px 16px;
-		font-size: 15px;
+		font-size: calc(15px * var(--notelist-font-scale, 1));
 	}
 
 	.note-list.mobile .batch-move-picker .move-picker-list button {
 		padding: 12px 16px;
-		font-size: 15px;
+		font-size: calc(15px * var(--notelist-font-scale, 1));
 		min-height: 44px;
 	}
 
@@ -2673,7 +2673,7 @@
 		padding: 3px 8px;
 		border: none;
 		border-radius: 4px;
-		font-size: 0.75rem;
+		font-size: calc(0.75rem * var(--notelist-font-scale, 1));
 		cursor: pointer;
 		background: var(--bg-hover);
 		color: var(--text-secondary);
@@ -2737,7 +2737,7 @@
 	}
 
 	.cal-title {
-		font-size: 0.8rem;
+		font-size: calc(0.8rem * var(--notelist-font-scale, 1));
 		font-weight: 600;
 		color: var(--text-primary);
 		background: none;
@@ -2758,7 +2758,7 @@
 	}
 
 	.cal-head {
-		font-size: 0.65rem;
+		font-size: calc(0.65rem * var(--notelist-font-scale, 1));
 		color: var(--text-secondary);
 		text-align: center;
 		padding: 2px 0;
@@ -2771,7 +2771,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 12px;
+		font-size: calc(12px * var(--notelist-font-scale, 1));
 		border: 1px solid transparent;
 		border-radius: 6px;
 		background: none;

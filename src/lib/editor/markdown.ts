@@ -131,6 +131,8 @@ function markdownMark(mark: Mark, text: string): MarkdownMark | null {
       return { key: 'strike', priority: 30, open: '~~', close: '~~' };
     case 'underline':
       return { key: 'underline', priority: 40, open: '<u>', close: '</u>' };
+    case 'smallText':
+      return { key: 'smallText', priority: 45, open: '<small>', close: '</small>' };
     case 'subscript':
       return { key: 'subscript', priority: 50, open: '~', close: '~' };
     case 'superscript':

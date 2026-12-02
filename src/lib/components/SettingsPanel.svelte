@@ -10,7 +10,7 @@
 	import { setNewNoteEditorMode } from '$lib/api';
 	import AiModelPicker from './AiModelPicker.svelte';
 	import { showSettings, syncState, theme, resolvedTheme, appConfig, platformIsMobile, activeVaultConfig, updateAvailable as globalUpdateAvailable, updateObj as globalUpdateObj, installType, settingsTab, vaultReady, androidApkUrl, checkForUpdateMobile, notebookSortMode, isManagedInstall, customThemes } from '$lib/stores/app';
-	import { setTheme, setSystemThemes, setAccentColor, setFontSize, setScrollToChangeFontSize, setFontFamily, setLineHeight, setUiScale, setContentWidth, setGeneralSettings, importObsidian, createBackup, listBackups, restoreBackup, deleteBackup, setBackupSettings, setAiSettings, testAiConnection, setSyncSettings, testSyncConnection, syncNow, saveCustomTheme, deleteCustomTheme, exportCustomTheme, importCustomThemes, getVaultStats, findOrphanedAttachments, trashOrphanedAttachments } from '$lib/api';
+	import { setTheme, setSystemThemes, setAccentColor, setFontSize, setScrollToChangeFontSize, setFontFamily, setLineHeight, setUiScale, setSidebarFontScale, setNoteListFontScale, setContentWidth, setGeneralSettings, importObsidian, createBackup, listBackups, restoreBackup, deleteBackup, setBackupSettings, setAiSettings, testAiConnection, setSyncSettings, testSyncConnection, syncNow, saveCustomTheme, deleteCustomTheme, exportCustomTheme, importCustomThemes, getVaultStats, findOrphanedAttachments, trashOrphanedAttachments } from '$lib/api';
 	import { darkThemes, isMobile, isAndroid } from '$lib/platform';
 	import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 	import { listen } from '@tauri-apps/api/event';
@@ -711,6 +711,14 @@
 		{ label: 'Full', value: null },
 	];
 
+	const panelFontScalePresets: { label: string; value: number }[] = [
+		{ label: '90%', value: 0.9 },
+		{ label: '100%', value: 1 },
+		{ label: '110%', value: 1.1 },
+		{ label: '125%', value: 1.25 },
+		{ label: '150%', value: 1.5 },
+	];
+
 	let activeAccent = $state($appConfig?.accent_color ?? 'Indigo');
 	let customAccentColor = $state(($appConfig?.accent_color?.startsWith('#') ? $appConfig.accent_color : null) ?? '#5b6abf');
 	let activeFontSize = $state($appConfig?.font_size ?? 14);
@@ -718,6 +726,8 @@
 	let activeFontFamily = $state($appConfig?.font_family ?? 'system');
 	let activeLineHeight = $state($appConfig?.line_height ?? 1.6);
 	let activeUiScale = $state($appConfig?.ui_scale ?? defaultUiScale);
+	let activeSidebarFontScale = $state($appConfig?.sidebar_font_scale ?? 1);
+	let activeNotelistFontScale = $state($appConfig?.notelist_font_scale ?? 1);
 	let activeContentWidth = $state<number | null>($appConfig?.content_width ?? null);
 	let themeDropdownOpen = $state(false);
 	let accentDropdownOpen = $state(false);
@@ -1158,6 +1168,30 @@
 		applyUiScale(value);
 		if ($appConfig) $appConfig.ui_scale = value;
 		setUiScale(value).catch((e) => console.error('Failed to save interface scale:', e));
+	}
+
+	function selectSidebarFontScale(value: number) {
+		activeSidebarFontScale = value;
+		applySidebarFontScale(value);
+		if ($appConfig) $appConfig.sidebar_font_scale = value;
+		setSidebarFontScale(value === 1 ? null : value).catch((e) => console.error('Failed to save sidebar font scale:', e));
+	}
+
+	function applySidebarFontScale(value: number) {
+		if (value === 1) document.documentElement.style.removeProperty('--sidebar-font-scale');
+		else document.documentElement.style.setProperty('--sidebar-font-scale', String(value));
+	}
+
+	function selectNotelistFontScale(value: number) {
+		activeNotelistFontScale = value;
+		applyNotelistFontScale(value);
+		if ($appConfig) $appConfig.notelist_font_scale = value;
+		setNoteListFontScale(value === 1 ? null : value).catch((e) => console.error('Failed to save note list font scale:', e));
+	}
+
+	function applyNotelistFontScale(value: number) {
+		if (value === 1) document.documentElement.style.removeProperty('--notelist-font-scale');
+		else document.documentElement.style.setProperty('--notelist-font-scale', String(value));
 	}
 
 	function selectContentWidth(value: number | null) {
@@ -2093,9 +2127,41 @@
 											</button>
 										{/each}
 									</div>
-									<p class="setting-hint">{$ui("ui.zooms_the_whole_app_every_panel_menu_and_the_editor_use_default_to_reset", { value0: Math.round(defaultUiScale * 100) })}</p>
-								</div>
-							{/if}
+								<p class="setting-hint">{$ui("ui.zooms_the_whole_app_every_panel_menu_and_the_editor_use_default_to_reset", { value0: Math.round(defaultUiScale * 100) })}</p>
+							</div>
+						{/if}
+
+						<div class="settings-section">
+							<h3>{$ui("ui.sidebar_font_size")}</h3>
+							<div class="font-size-options">
+								{#each panelFontScalePresets as preset}
+									<button
+										class="font-size-btn"
+										class:active={activeSidebarFontScale === preset.value}
+										onclick={() => selectSidebarFontScale(preset.value)}
+									>
+										<span class="font-size-label">{preset.label}</span>
+									</button>
+								{/each}
+							</div>
+							<p class="setting-hint">{$ui("ui.sidebar_font_size_hint")}</p>
+						</div>
+
+						<div class="settings-section">
+							<h3>{$ui("ui.note_list_font_size")}</h3>
+							<div class="font-size-options">
+								{#each panelFontScalePresets as preset}
+									<button
+										class="font-size-btn"
+										class:active={activeNotelistFontScale === preset.value}
+										onclick={() => selectNotelistFontScale(preset.value)}
+									>
+										<span class="font-size-label">{preset.label}</span>
+									</button>
+								{/each}
+							</div>
+							<p class="setting-hint">{$ui("ui.note_list_font_size_hint")}</p>
+						</div>
 
 							{#if !isMobile}
 								<div class="settings-section">

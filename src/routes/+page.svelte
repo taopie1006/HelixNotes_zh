@@ -212,6 +212,12 @@
 
 			// Apply saved font settings
 			if (config.font_size) applyEditorFontSize(config.font_size);
+			if (config.sidebar_font_scale && config.sidebar_font_scale !== 1) {
+				document.documentElement.style.setProperty('--sidebar-font-scale', String(config.sidebar_font_scale));
+			}
+			if (config.notelist_font_scale && config.notelist_font_scale !== 1) {
+				document.documentElement.style.setProperty('--notelist-font-scale', String(config.notelist_font_scale));
+			}
 			if (config.line_height) {
 				document.documentElement.style.setProperty('--editor-line-height', String(config.line_height));
 			}

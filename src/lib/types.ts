@@ -128,6 +128,8 @@ export interface AppConfig {
   font_family: string | null;
   line_height: number | null;
   ui_scale: number | null;
+  sidebar_font_scale: number | null;
+  notelist_font_scale: number | null;
   content_width: number | null;
   compact_notes: boolean;
   show_note_dates: boolean;

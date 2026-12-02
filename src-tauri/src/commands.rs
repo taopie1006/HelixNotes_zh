@@ -808,6 +808,22 @@ pub fn set_content_width(state: State<'_, AppState>, width: Option<u32>) -> Resu
     Ok(())
 }
 
+#[tauri::command]
+pub fn set_sidebar_font_scale(state: State<'_, AppState>, scale: Option<f64>) -> Result<(), String> {
+    let mut config = state.config.lock().map_err(|e| e.to_string())?;
+    config.sidebar_font_scale = scale;
+    save_app_config(&config)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_notelist_font_scale(state: State<'_, AppState>, scale: Option<f64>) -> Result<(), String> {
+    let mut config = state.config.lock().map_err(|e| e.to_string())?;
+    config.notelist_font_scale = scale;
+    save_app_config(&config)?;
+    Ok(())
+}
+
 // ── Notebooks ──
 
 #[tauri::command]

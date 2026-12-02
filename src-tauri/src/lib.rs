@@ -198,6 +198,8 @@ pub fn run() {
             commands::set_font_family,
             commands::set_line_height,
             commands::set_ui_scale,
+            commands::set_sidebar_font_scale,
+            commands::set_notelist_font_scale,
             commands::set_content_width,
             commands::get_notebooks,
             commands::count_root_notes,

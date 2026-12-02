@@ -51,6 +51,7 @@ const schema = new Schema({
     link: { attrs: { href: {} } },
     bold: {},
     italic: {},
+    smallText: {},
     code: {},
     wikiLink: {
       attrs: {
@@ -64,6 +65,7 @@ const schema = new Schema({
 const markdown = new MarkdownIt({ html: true, linkify: false, breaks: false });
 const bold = schema.marks.bold.create();
 const italic = schema.marks.italic.create();
+const small = schema.marks.smallText.create();
 const link = schema.marks.link.create({ href: 'https://example.com' });
 
 function paragraph(segments) {
@@ -111,6 +113,17 @@ test('keeps one bold span around a link in the middle', () => {
     ],
     '**Before [link](https://example.com) after**',
     '<p><strong>Before <a href="https://example.com">link</a> after</strong></p>'
+  );
+});
+
+test('writes small text as HTML that renders back to the same mark', () => {
+  assertMarkdown(
+    [
+      { text: 'caption ', marks: [] },
+      { text: 'note', marks: [small] }
+    ],
+    'caption <small>note</small>',
+    '<p>caption <small>note</small></p>'
   );
 });
 

@@ -24,6 +24,7 @@ export const toolbarLabels = {
 	highlight: 'Highlight',
 	subscript: 'Subscript',
 	superscript: 'Superscript',
+	'small-text': 'Small text',
 	alignment: 'Text alignment',
 	indent: 'Indent',
 	outdent: 'Outdent',
@@ -39,12 +40,12 @@ const desktopGroups: readonly (readonly ToolbarButtonId[])[] = [
 	['insert'], ['heading'], ['bold', 'italic', 'underline', 'strike', 'text-color'],
 	['link'], ['bullet-list', 'ordered-list', 'task-list'], ['undo', 'redo'],
 	['inline-code', 'code-block', 'quote', 'details', 'callout', 'table', 'horizontal-rule'],
-	['highlight', 'subscript', 'superscript'], ['alignment'], ['indent', 'outdent'],
+	['highlight', 'subscript', 'superscript', 'small-text'], ['alignment'], ['indent', 'outdent'],
 ];
 const mobileGroups: readonly (readonly ToolbarButtonId[])[] = [
 	['insert'], ['heading'], ['bold', 'italic', 'underline', 'strike'], ['link'],
 	['bullet-list', 'ordered-list', 'task-list', 'indent', 'outdent'],
-	['highlight'], ['date-time'], ['undo', 'redo'], ['ai-actions'],
+	['highlight', 'small-text'], ['date-time'], ['undo', 'redo'], ['ai-actions'],
 ];
 
 export function toolbarGroups(mobile: boolean, hasAi: boolean): ToolbarButtonId[][] {
