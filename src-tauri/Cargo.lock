@@ -1976,7 +1976,7 @@ dependencies = [
 
 [[package]]
 name = "helixnotes"
-version = "1.5.5"
+version = "1.5.6"
 dependencies = [
  "aho-corasick",
  "arboard",

@@ -809,9 +809,6 @@
 		confirmPassphrase: string;
 		from: number;
 		to: number;
-		// Position of an existing secretBlock node: set when editing an unlocked
-		// block in place, null when inserting a new one.
-		editPos: number | null;
 		error: string;
 		busy: boolean;
 	};
@@ -846,28 +843,6 @@
 			confirmPassphrase: '',
 			from: selection?.from ?? 0,
 			to: selection?.to ?? 0,
-			editPos: null,
-			error: '',
-			busy: false,
-		};
-		tick().then(() => {
-			if (!secretModal || secretOrigin !== origin || !isOriginCurrent(origin)) return;
-			secretTitleInput?.focus();
-			secretTitleInput?.select();
-		});
-	}
-
-	function openSecretEdit(pos: number, payload: string, plaintext: string) {
-		const origin = captureOrigin();
-		secretOrigin = origin;
-		secretModal = {
-			title: readSecretTitle(payload),
-			text: plaintext,
-			passphrase: '',
-			confirmPassphrase: '',
-			from: pos,
-			to: pos,
-			editPos: pos,
 			error: '',
 			busy: false,
 		};
@@ -979,7 +954,7 @@
 		const modal = secretModal;
 		const origin = secretOrigin;
 		if (!origin || !isOriginCurrent(origin, true)) return;
-		if (modal.editPos === null && !canInsert(origin)) return;
+		if (!canInsert(origin)) return;
 		if (!secretModal.text) {
 			secretModal.error = uiText("ui.secret_text_is_required");
 			return;
@@ -997,16 +972,6 @@
 		try {
 			const payload = await encryptSecretText(modal.text, modal.passphrase, modal.title);
 			if (!isOriginCurrent(origin, true) || secretModal !== modal || !editor) return;
-			if (modal.editPos !== null) {
-				// Editing an existing block in place: only a still-present secretBlock
-				// at the recorded position accepts the new payload.
-				const node = editor.state.doc.nodeAt(modal.editPos);
-				if (!node || node.type.name !== 'secretBlock') return;
-				secretModal = null;
-				const tr = editor.state.tr.setNodeMarkup(modal.editPos, undefined, { payload });
-				editor.view.dispatch(tr);
-				return;
-			}
 			if (!canInsert(origin)) return;
 			const { from, to } = modal;
 			secretModal = null;
@@ -1318,7 +1283,8 @@
 		},
 	});
 
-	function renderSecretNode(dom: HTMLElement, payload: string, onEdit?: (plaintext: string) => void) {
+	/** Locked view: the passphrase field that unlocks the block in place. */
+	function renderSecretNode(dom: HTMLElement, payload: string, onUnlock: (passphrase: string, plaintext: string) => void) {
 		dom.textContent = '';
 		const secretTitle = readSecretTitle(payload);
 
@@ -1363,7 +1329,7 @@
 			try {
 				const plaintext = await decryptSecretText(payload, input.value);
 				if (!isOriginCurrent(origin) || !form.isConnected) return;
-				renderUnlockedSecretNode(dom, payload, plaintext, onEdit ? () => onEdit(plaintext) : undefined);
+				onUnlock(input.value, plaintext);
 			} catch (e: any) {
 				error.textContent = e?.message || 'Unable to unlock secret.';
 				unlock.disabled = false;
@@ -1371,7 +1337,8 @@
 		});
 	}
 
-	function renderUnlockedSecretNode(dom: HTMLElement, payload: string, plaintext: string, onEdit?: () => void) {
+	/** Unlocked view: read-only secret text with copy / edit / lock actions. */
+	function renderUnlockedSecretNode(dom: HTMLElement, payload: string, plaintext: string, onEdit: () => void, onLock: () => void) {
 		dom.textContent = '';
 		const secretTitle = readSecretTitle(payload);
 
@@ -1397,17 +1364,13 @@
 		const lock = document.createElement('button');
 		lock.type = 'button';
 		setUiText(lock, "ui.lock");
-		lock.addEventListener('click', () => renderSecretNode(dom, payload));
+		lock.addEventListener('click', onLock);
 
-		if (onEdit) {
-			const edit = document.createElement('button');
-			edit.type = 'button';
-			setUiText(edit, "ui.edit");
-			edit.addEventListener('click', onEdit);
-			actions.append(copy, edit, lock);
-		} else {
-			actions.append(copy, lock);
-		}
+		const edit = document.createElement('button');
+		edit.type = 'button';
+		setUiText(edit, "ui.edit");
+		edit.addEventListener('click', onEdit);
+		actions.append(copy, edit, lock);
 		header.append(title, actions);
 
 		const body = document.createElement('pre');
@@ -1415,6 +1378,109 @@
 		body.textContent = plaintext;
 
 		dom.append(header, body);
+	}
+
+	/**
+	 * Inline editor for an unlocked block: title and text are edited inside the block
+	 * itself, so clicking elsewhere in the note never throws the draft away.
+	 */
+	function renderSecretEditor(
+		dom: HTMLElement,
+		title: string,
+		text: string,
+		onCancel: () => void,
+		onSave: (title: string, text: string) => Promise<void>,
+	) {
+		dom.textContent = '';
+
+		const header = document.createElement('div');
+		header.className = 'secret-block-header';
+
+		const titleInput = document.createElement('input');
+		titleInput.className = 'secret-block-title-input';
+		titleInput.type = 'text';
+		titleInput.value = title;
+		titleInput.spellcheck = false;
+		setUiText(titleInput, "ui.title", {}, "placeholder");
+
+		const actions = document.createElement('div');
+		actions.className = 'secret-block-actions';
+
+		const cancel = document.createElement('button');
+		cancel.type = 'button';
+		setUiText(cancel, "ui.cancel");
+		cancel.addEventListener('click', onCancel);
+
+		const save = document.createElement('button');
+		save.type = 'button';
+		save.className = 'primary';
+		setUiText(save, "ui.save");
+
+		actions.append(cancel, save);
+		header.append(titleInput, actions);
+
+		const textarea = document.createElement('textarea');
+		textarea.className = 'secret-block-editor';
+		textarea.value = text;
+		textarea.rows = 6;
+		textarea.spellcheck = false;
+		setUiText(textarea, "ui.secret_text", {}, "placeholder");
+
+		const error = document.createElement('div');
+		error.className = 'secret-block-error';
+
+		const hint = document.createElement('div');
+		hint.className = 'secret-block-editor-hint';
+		hint.textContent = uiText("ui.enter_to_esc_to_cancel", { value0: modKey, value1: uiText("ui.save") });
+
+		const autosize = () => {
+			textarea.style.height = 'auto';
+			textarea.style.height = `${Math.max(88, textarea.scrollHeight)}px`;
+		};
+
+		const submit = async () => {
+			if (save.disabled) return;
+			if (!textarea.value.trim()) {
+				error.textContent = uiText("ui.secret_text_is_required");
+				textarea.focus();
+				return;
+			}
+			save.disabled = true;
+			cancel.disabled = true;
+			error.textContent = '';
+			try {
+				await onSave(titleInput.value, textarea.value);
+			} catch (e: any) {
+				error.textContent = e?.message || 'Could not encrypt secret.';
+				save.disabled = false;
+				cancel.disabled = false;
+			}
+		};
+		save.addEventListener('click', submit);
+
+		const onKeydown = (event: KeyboardEvent) => {
+			if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+				event.preventDefault();
+				event.stopPropagation();
+				void submit();
+			} else if (event.key === 'Escape') {
+				event.preventDefault();
+				event.stopPropagation();
+				onCancel();
+			}
+		};
+		titleInput.addEventListener('keydown', onKeydown);
+		textarea.addEventListener('keydown', onKeydown);
+		textarea.addEventListener('input', autosize);
+
+		dom.append(header, textarea, error, hint);
+		requestAnimationFrame(() => {
+			if (!textarea.isConnected) return;
+			autosize();
+			textarea.focus({ preventScroll: true });
+			const end = textarea.value.length;
+			textarea.setSelectionRange(end, end);
+		});
 	}
 
 	/** Percent-decoding of an attribute from note content: a stray `%` must not abort loading the note. */
@@ -1457,21 +1523,107 @@
 		addNodeView() {
 			return ({ node, getPos }) => {
 				let payload = node.attrs.payload || '';
+				// Remembered for as long as this block stays on screen: an unlocked
+				// block can be edited and saved again without asking for the passphrase.
+				let passphrase = '';
+				let plaintext: string | null = null;
+				let editing = false;
+				let updateToken = 0;
+
 				const dom = document.createElement('div');
 				dom.className = 'secret-block';
 				dom.contentEditable = 'false';
-				const requestEdit = (plaintext: string) => {
-					const pos = getPos();
-					if (typeof pos !== 'number') return;
-					openSecretEdit(pos, payload, plaintext);
+
+				const lock = () => {
+					editing = false;
+					plaintext = null;
+					passphrase = '';
+					render();
 				};
-				renderSecretNode(dom, payload, requestEdit);
+
+				const cancelEdit = () => {
+					editing = false;
+					render();
+				};
+
+				const startEdit = () => {
+					if (plaintext === null) return;
+					editing = true;
+					render();
+				};
+
+				const saveEdit = async (title: string, nextText: string) => {
+					if (!passphrase) throw new Error(uiText("ui.passphrase_is_required"));
+					const nextPayload = await encryptSecretText(nextText, passphrase, title);
+					// The note may have been switched while the key was being derived.
+					if (!dom.isConnected || !editor || editor.isDestroyed) throw new Error('Secret block is no longer in this note');
+					let pos: number | undefined;
+					try { pos = getPos(); } catch { pos = undefined; }
+					if (typeof pos !== 'number') throw new Error('Secret block is no longer in this note');
+					const current = editor.state.doc.nodeAt(pos);
+					if (!current || current.type.name !== 'secretBlock' || (current.attrs.payload || '') !== payload) {
+						throw new Error('Secret block is no longer in this note');
+					}
+					payload = nextPayload;
+					plaintext = nextText;
+					editing = false;
+					editor.view.dispatch(
+						editor.state.tr
+							.setNodeMarkup(pos, undefined, { payload: nextPayload })
+							// Re-encrypting replaces the stored payload; this is not a deletion.
+							.setMeta('secretDeleteAllowed', true)
+					);
+					render();
+				};
+
+				function render() {
+					if (editing && plaintext !== null) {
+						renderSecretEditor(dom, readSecretTitle(payload), plaintext, cancelEdit, saveEdit);
+						return;
+					}
+					if (plaintext !== null && passphrase) {
+						renderUnlockedSecretNode(dom, payload, plaintext, startEdit, lock);
+						return;
+					}
+					renderSecretNode(dom, payload, (value: string, decrypted: string) => {
+						passphrase = value;
+						plaintext = decrypted;
+						render();
+					});
+				}
+
+				render();
 				return {
 					dom,
 					update(updatedNode) {
 						if (updatedNode.type.name !== 'secretBlock') return false;
-						payload = updatedNode.attrs.payload || '';
-						renderSecretNode(dom, payload, requestEdit);
+						const next = updatedNode.attrs.payload || '';
+						if (next === payload) return true;
+						const retained = passphrase;
+						payload = next;
+						editing = false;
+						const token = ++updateToken;
+						// Undo/redo or an outside edit may have re-encrypted the block with the
+						// passphrase already in memory, so try that before asking for it again.
+						if (retained && plaintext !== null) {
+							decryptSecretText(next, retained)
+								.then((text) => {
+									if (token !== updateToken) return;
+									plaintext = text;
+									render();
+								})
+								.catch(() => {
+									if (token !== updateToken) return;
+									plaintext = null;
+									passphrase = '';
+									render();
+								});
+							render();
+							return true;
+						}
+						plaintext = null;
+						passphrase = '';
+						render();
 						return true;
 					},
 					stopEvent: () => true,
@@ -5718,6 +5870,21 @@
 		}
 	});
 
+	// Opening a note also opens its info panel on the right, so the note details are
+	// there without an extra click. Closing it stays closed for that note.
+	let previousInfoNotePath = '';
+	$effect(() => {
+		const path = $activeNotePath;
+		if (!path) {
+			previousInfoNotePath = '';
+			return;
+		}
+		if (path === previousInfoNotePath) return;
+		previousInfoNotePath = path;
+		if (isMobile || $focusMode) return;
+		untrack(() => { showInfo = true; });
+	});
+
 	function destroyEditor() {
 		if (!$sourceMode) clearOutline();
 		saves.cancelScheduled();
@@ -9301,10 +9468,10 @@
 
 {#if secretModal}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="math-modal-overlay" onclick={(e) => closeFromOverlay(e, cancelSecretModal)} onkeydown={(e) => closeOnEscape(e, cancelSecretModal)}>
+	<div class="math-modal-overlay" onkeydown={(e) => closeOnEscape(e, cancelSecretModal)}>
 		<div class="math-modal secret-modal" role="dialog" aria-modal="true" aria-label={$ui("ui.encrypted_secret_editor")} tabindex="-1">
 			<div class="math-modal-header">
-				<span>{secretModal.editPos !== null ? $ui("ui.edit_secret") : $ui("ui.insert_secret")}</span>
+				<span>{$ui("ui.insert_secret")}</span>
 				<button type="button" class="math-modal-close" onclick={cancelSecretModal} aria-label={$ui("ui.close")}>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
 				</button>
@@ -11202,6 +11369,68 @@
 		font-size: 13px;
 		line-height: 1.5;
 		color: var(--text-primary);
+	}
+
+	/* Inline editor that replaces the read-only view inside the block itself. */
+	:global(.secret-block-title-input) {
+		flex: 1;
+		min-width: 0;
+		border: 1px solid var(--border);
+		border-radius: 5px;
+		background: var(--bg-primary);
+		color: var(--text-primary);
+		padding: 6px 9px;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	:global(.secret-block-title-input:focus) {
+		outline: none;
+		border-color: var(--accent);
+	}
+
+	:global(.secret-block-editor) {
+		display: block;
+		width: 100%;
+		box-sizing: border-box;
+		min-height: 88px;
+		resize: vertical;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: var(--bg-primary);
+		color: var(--text-primary);
+		padding: 9px 10px;
+		font-family: 'JetBrains Mono', ui-monospace, monospace;
+		font-size: 13px;
+		line-height: 1.5;
+	}
+
+	:global(.secret-block-editor:focus) {
+		outline: none;
+		border-color: var(--accent);
+	}
+
+	:global(.secret-block-editor-hint) {
+		margin-top: 8px;
+		font-size: 11px;
+		color: var(--text-tertiary);
+	}
+
+	:global(.secret-block-actions button.primary) {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: #fff;
+	}
+
+	:global(.secret-block-actions button.primary:hover:not(:disabled)) {
+		border-color: var(--accent);
+		filter: brightness(1.05);
+	}
+
+	:global(.secret-block-actions button:disabled) {
+		opacity: 0.6;
+		cursor: not-allowed;
 	}
 
 	/* Syntax highlighting - light mode */
