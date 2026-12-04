@@ -1,0 +1,105 @@
+name: Android APK
+
+on:
+  workflow_call:
+    inputs:
+      attach_to_release:
+        description: "把 APK 上传到同版本的 Release"
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      attach_to_release:
+        description: "把 APK 上传到同版本的 Release"
+        type: boolean
+        default: true
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.18.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Setup Android SDK and NDK
+        shell: bash
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          NDK_VERSION="27.0.12077973"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;$NDK_VERSION" > /dev/null
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build debug APK (arm64)
+        run: pnpm tauri android build --apk --debug --target aarch64
+
+      - name: Collect APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            echo "No APK produced" >&2
+            exit 1
+          fi
+          mkdir -p dist-android
+          VERSION=$(node -p "require('./package.json').version")
+          cp "$APK" "dist-android/HelixNotes_zh_v${VERSION}_arm64-debug.apk"
+          ls -l dist-android
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: helixnotes-android-debug-${{ github.run_id }}
+          path: dist-android/*.apk
+
+      - name: Attach APK to release
+        if: inputs.attach_to_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          gh release upload "v$VERSION" dist-android/*.apk --clobber

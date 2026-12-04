@@ -93,3 +93,12 @@ jobs:
             dist/*
           draft: false
           prerelease: false
+
+  android:
+    # Debug APK for phones, published next to the Windows artifacts on the same release.
+    uses: ./.github/workflows/android-apk.yml
+    permissions:
+      contents: write
+    with:
+      attach_to_release: true
+
