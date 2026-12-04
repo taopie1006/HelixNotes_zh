@@ -825,6 +825,9 @@
 	} | null>(null);
 	let secretDeleteInput = $state<HTMLInputElement | null>(null);
 	let secretOrigin: EditorOrigin | null = null;
+	// Set while this component writes a secret payload itself: those writes are
+	// encryption, not deletion, so the deletion guard must not intercept them.
+	let secretWriteInFlight = false;
 
 	function selectedPlainText(): string {
 		if (!editor) return '';
@@ -833,9 +836,11 @@
 	}
 
 	function openSecretInsert() {
-		const selection = editor?.state.selection;
+		if (!editor || $readOnly || $viewerNote) return;
+		const selection = editor.state.selection;
 		const origin = captureOrigin();
 		secretOrigin = origin;
+		// A panel, not a dialog: the draft survives clicks anywhere else on screen.
 		secretModal = {
 			title: 'Encrypted secret',
 			text: selectedPlainText(),
@@ -851,6 +856,18 @@
 			secretTitleInput?.focus();
 			secretTitleInput?.select();
 		});
+	}
+
+	/** True when the range [from, to) already contains an encrypted block. */
+	function rangeCoversSecretBlock(from: number, to: number): boolean {
+		if (!editor || from >= to) return false;
+		let found = false;
+		editor.state.doc.nodesBetween(from, to, (node: any) => {
+			if (node.type.name !== 'secretBlock') return !found;
+			found = true;
+			return false;
+		});
+		return found;
 	}
 
 	function cancelSecretModal() {
@@ -930,6 +947,8 @@
 					filterTransaction(tr: any, state: any) {
 						if (!tr.docChanged) return true;
 						if (tr.getMeta('secretDeleteAllowed')) return true;
+						// Our own encrypt/insert writes replace a payload on purpose.
+						if (secretWriteInFlight) return true;
 						// Undo/redo restores what the user already had; it never stands in for a
 						// deliberate deletion, so it is not gated here.
 						if (tr.getMeta('history$')) return true;
@@ -973,9 +992,19 @@
 			const payload = await encryptSecretText(modal.text, modal.passphrase, modal.title);
 			if (!isOriginCurrent(origin, true) || secretModal !== modal || !editor) return;
 			if (!canInsert(origin)) return;
-			const { from, to } = modal;
-			secretModal = null;
-			editor.commands.insertContentAt({ from, to }, { type: 'secretBlock', attrs: { payload } });
+			let { from, to } = modal;
+			// Selecting a secret card and inserting another one used to replace the
+			// selected card, which then surfaced as a bogus "delete secret" prompt.
+			// An encrypted block is never overwritten by an insert: put the new one after it.
+			if (rangeCoversSecretBlock(from, to)) from = to;
+			secretWriteInFlight = true;
+			try {
+				editor.commands.insertContentAt({ from, to }, { type: 'secretBlock', attrs: { payload } });
+			} finally {
+				secretWriteInFlight = false;
+			}
+			// Close only once the block is in the note, so a failure can still be reported.
+			if (secretModal === modal) secretModal = null;
 		} catch (e: any) {
 			if (secretModal === modal && isOriginCurrent(origin)) {
 				secretModal.error = e?.message || 'Could not encrypt secret.';
@@ -5866,6 +5895,8 @@
 			return;
 		}
 		if (note && path !== loadedPath) {
+			// A half-written secret belongs to the note it was started in.
+			secretModal = null;
 			loadNote(path, note.content);
 		}
 	});
@@ -8856,7 +8887,67 @@
 					{/if}
 				</nav>
 			{/if}
-			{#if showInfo && $activeNote && !showHistory}
+			{#if secretModal && !showHistory}
+				<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+				<aside
+					class="secret-panel"
+					aria-label={$ui("ui.insert_secret")}
+					onkeydown={(e) => {
+						if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelSecretModal(); }
+						if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); void commitSecretModal(); }
+					}}
+				>
+					<div class="secret-panel-header">
+						<span class="info-panel-title">{$ui("ui.insert_secret")}</span>
+						<button class="info-close-btn" type="button" onclick={cancelSecretModal} aria-label={$ui("ui.close")}>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+							</svg>
+						</button>
+					</div>
+					<div class="secret-panel-body">
+						<label class="secret-field">
+							<span class="secret-field-label">{$ui("ui.title")}</span>
+							<input
+								class="secret-field-input"
+								type="text"
+								placeholder={$ui("ui.title")}
+								bind:value={secretModal.title}
+								bind:this={secretTitleInput}
+							/>
+						</label>
+						<label class="secret-field secret-field-grow">
+							<span class="secret-field-label">{$ui("ui.secret_text")}</span>
+							<textarea
+								class="secret-field-input secret-field-textarea"
+								placeholder={$ui("ui.secret_text")}
+								bind:value={secretModal.text}
+							></textarea>
+						</label>
+						<label class="secret-field">
+							<span class="secret-field-label">{$ui("ui.passphrase")}</span>
+							<input class="secret-field-input" type="password" autocomplete="new-password" placeholder={$ui("ui.passphrase")} bind:value={secretModal.passphrase} />
+						</label>
+						<label class="secret-field">
+							<span class="secret-field-label">{$ui("ui.confirm_passphrase")}</span>
+							<input class="secret-field-input" type="password" autocomplete="new-password" placeholder={$ui("ui.confirm_passphrase")} bind:value={secretModal.confirmPassphrase} />
+						</label>
+						{#if secretModal.error}
+							<div class="secret-modal-error">{secretModal.error}</div>
+						{/if}
+					</div>
+					<div class="secret-panel-footer">
+						<div class="secret-panel-hint">{$ui("ui.stored_as_a_portable_helix_secret_markdown_block")}</div>
+						<div class="secret-panel-actions">
+							<button type="button" onclick={cancelSecretModal} disabled={secretModal.busy}>{$ui("ui.cancel")}</button>
+							<button type="button" class="primary" onclick={commitSecretModal} disabled={secretModal.busy || !secretModal.text || !secretModal.passphrase || !secretModal.confirmPassphrase}>
+								{secretModal.busy ? $ui("ui.encrypting") : $ui("ui.encrypt")}
+							</button>
+						</div>
+					</div>
+				</aside>
+			{/if}
+			{#if showInfo && $activeNote && !showHistory && !secretModal}
 				<div class="info-panel">
 					<div class="info-panel-header">
 						<span class="info-panel-title">{$ui("ui.note_info_19e2c6")}</span>
@@ -9459,74 +9550,6 @@
 					<button type="button" onclick={cancelMathModal}>{$ui("ui.cancel")}</button>
 					<button type="button" class="primary" onclick={commitMathModal} disabled={!mathModal.tex.trim()}>
 						{mathModal.editPos !== null ? $ui("ui.update") : $ui("ui.insert")}
-					</button>
-				</div>
-			</div>
-		</div>
-	</div>
-{/if}
-
-{#if secretModal}
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="math-modal-overlay" onkeydown={(e) => closeOnEscape(e, cancelSecretModal)}>
-		<div class="math-modal secret-modal" role="dialog" aria-modal="true" aria-label={$ui("ui.encrypted_secret_editor")} tabindex="-1">
-			<div class="math-modal-header">
-				<span>{$ui("ui.insert_secret")}</span>
-				<button type="button" class="math-modal-close" onclick={cancelSecretModal} aria-label={$ui("ui.close")}>
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-				</button>
-			</div>
-			<input
-				class="secret-modal-title"
-				type="text"
-				placeholder={$ui("ui.title")}
-				bind:value={secretModal.title}
-				bind:this={secretTitleInput}
-				onkeydown={(e) => {
-					if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commitSecretModal(); }
-					if (e.key === 'Escape') { e.preventDefault(); cancelSecretModal(); }
-				}}
-			/>
-			<textarea
-				class="math-modal-input secret-modal-text"
-				placeholder={$ui("ui.secret_text")}
-				bind:value={secretModal.text}
-				onkeydown={(e) => {
-					if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commitSecretModal(); }
-					if (e.key === 'Escape') { e.preventDefault(); cancelSecretModal(); }
-				}}
-			></textarea>
-			<div class="secret-modal-fields">
-				<input
-					type="password"
-					placeholder={$ui("ui.passphrase")}
-					autocomplete="new-password"
-					bind:value={secretModal.passphrase}
-					onkeydown={(e) => {
-						if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commitSecretModal(); }
-						if (e.key === 'Escape') { e.preventDefault(); cancelSecretModal(); }
-					}}
-				/>
-				<input
-					type="password"
-					placeholder={$ui("ui.confirm_passphrase")}
-					autocomplete="new-password"
-					bind:value={secretModal.confirmPassphrase}
-					onkeydown={(e) => {
-						if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commitSecretModal(); }
-						if (e.key === 'Escape') { e.preventDefault(); cancelSecretModal(); }
-					}}
-				/>
-			</div>
-			{#if secretModal.error}
-				<div class="secret-modal-error">{secretModal.error}</div>
-			{/if}
-			<div class="math-modal-footer">
-				<span class="math-modal-hint">{$ui("ui.stored_as_a_portable_helix_secret_markdown_block")}</span>
-				<div class="math-modal-actions">
-					<button type="button" onclick={cancelSecretModal} disabled={secretModal.busy}>{$ui("ui.cancel")}</button>
-					<button type="button" class="primary" onclick={commitSecretModal} disabled={secretModal.busy || !secretModal.text || !secretModal.passphrase || !secretModal.confirmPassphrase}>
-						{secretModal.busy ? $ui("ui.encrypting") : $ui("ui.encrypt")}
 					</button>
 				</div>
 			</div>
@@ -11611,6 +11634,131 @@
 		filter: brightness(1.1);
 	}
 	.math-modal-actions button:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	/* ═══ Secret composer (right column) ═══ */
+	.secret-panel {
+		width: 320px;
+		flex-shrink: 0;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border-left: 1px solid var(--border-light);
+		background: var(--bg-secondary);
+	}
+
+	.secret-panel-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 12px 14px;
+		border-bottom: 1px solid var(--border-light);
+		flex-shrink: 0;
+	}
+
+	.secret-panel-body {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 12px 14px;
+	}
+
+	.secret-field {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+	}
+
+	.secret-field-grow {
+		flex: 1;
+		min-height: 150px;
+	}
+
+	.secret-field-label {
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-tertiary);
+	}
+
+	.secret-field-input {
+		width: 100%;
+		box-sizing: border-box;
+		padding: 7px 9px;
+		font-family: inherit;
+		font-size: 13px;
+		color: var(--text-primary);
+		background: var(--bg-primary);
+		border: 1px solid var(--border-color);
+		border-radius: 6px;
+	}
+
+	.secret-field-input:focus {
+		outline: none;
+		border-color: var(--accent);
+	}
+
+	.secret-field-textarea {
+		flex: 1;
+		min-height: 130px;
+		resize: vertical;
+		line-height: 1.5;
+		font-family: 'JetBrains Mono', ui-monospace, monospace;
+	}
+
+	.secret-panel-footer {
+		flex-shrink: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 10px 14px 12px;
+		border-top: 1px solid var(--border-light);
+	}
+
+	.secret-panel-hint {
+		font-size: 11px;
+		line-height: 1.4;
+		color: var(--text-tertiary);
+	}
+
+	.secret-panel-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	.secret-panel-actions button {
+		padding: 6px 12px;
+		font-size: 12px;
+		border-radius: 6px;
+		border: 1px solid var(--border-color);
+		background: var(--bg-primary);
+		color: var(--text-primary);
+		cursor: pointer;
+	}
+
+	.secret-panel-actions button:hover:not(:disabled) {
+		background: var(--bg-hover);
+	}
+
+	.secret-panel-actions button.primary {
+		background: var(--accent);
+		color: var(--accent-fg, white);
+		border-color: var(--accent);
+	}
+
+	.secret-panel-actions button.primary:hover:not(:disabled) {
+		filter: brightness(1.1);
+	}
+
+	.secret-panel-actions button:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
 	}
@@ -14320,6 +14468,16 @@
 
 	.editor-container.mobile .editor-body-row:has(.info-panel) > .editor-body {
 		display: none;
+	}
+
+	.editor-container.mobile .editor-body-row:has(.secret-panel) > .editor-body {
+		display: none;
+	}
+
+	.editor-container.mobile .secret-panel {
+		width: 100%;
+		border-left: none;
+		border-top: 1px solid var(--border-light);
 	}
 
 	.editor-container.mobile .info-panel {
