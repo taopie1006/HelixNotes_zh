@@ -7,6 +7,15 @@ on:
         description: "把 APK 上传到同版本的 Release"
         type: boolean
         default: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
   workflow_dispatch:
     inputs:
       attach_to_release:
@@ -54,6 +63,8 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # Release APKs use a different profile than the desktop job.
+          key: android-release
 
       - name: Setup Android SDK and NDK
         shell: bash
@@ -71,10 +82,46 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Set up signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "No signing key configured: falling back to a debug APK."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          APP_DIR=src-tauri/gen/android/app
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$APP_DIR/release.jks"
+          cat > src-tauri/gen/android/keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+          echo "Signing key ready ($(stat -c%s "$APP_DIR/release.jks") bytes)."
+
+      - name: Build release APK (arm64)
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          # A release build keeps its symbol table by default; dropping it takes a
+          # noticeable slice off the native library without affecting behaviour.
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+        run: pnpm tauri android build --apk --target aarch64
+
       - name: Build debug APK (arm64)
+        if: steps.signing.outputs.signed != 'true'
         run: pnpm tauri android build --apk --debug --target aarch64
 
       - name: Collect APK
+        id: collect
         shell: bash
         run: |
           set -euo pipefail
@@ -85,13 +132,21 @@ jobs:
           fi
           mkdir -p dist-android
           VERSION=$(node -p "require('./package.json').version")
-          cp "$APK" "dist-android/HelixNotes_zh_v${VERSION}_arm64-debug.apk"
-          ls -l dist-android
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            NAME="HelixNotes_zh_v${VERSION}_arm64.apk"
+          else
+            NAME="HelixNotes_zh_v${VERSION}_arm64-debug.apk"
+          fi
+          cp "$APK" "dist-android/$NAME"
+          SIZE=$(stat -c%s "dist-android/$NAME")
+          echo "APK: $NAME  $((SIZE / 1048576)) MB"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          ls -lh dist-android
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: helixnotes-android-debug-${{ github.run_id }}
+          name: helixnotes-android-${{ github.run_id }}
           path: dist-android/*.apk
 
       - name: Attach APK to release
@@ -103,3 +158,12 @@ jobs:
           set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
           gh release upload "v$VERSION" dist-android/*.apk --clobber
+          # A debug APK uploaded by an earlier run would otherwise linger beside it.
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            gh release view "v$VERSION" --json assets --jq '.assets[].name' \
+              | grep -E 'arm64-debug\.apk$' \
+              | while read -r stale; do
+                  echo "Removing stale asset $stale"
+                  gh release delete-asset "v$VERSION" "$stale" --yes
+                done || true
+          fi

@@ -95,10 +95,11 @@ jobs:
           prerelease: false
 
   android:
-    # Debug APK for phones, published next to the Windows artifacts on the same release.
+    # Signed release APK for phones, published next to the Windows artifacts on the same release.
     uses: ./.github/workflows/android-apk.yml
     permissions:
       contents: write
+    secrets: inherit
     with:
       attach_to_release: true
 
