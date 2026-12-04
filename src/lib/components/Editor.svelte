@@ -968,48 +968,101 @@
 		},
 	});
 
+	/**
+	 * Places an encrypted block in the note. Tries the remembered insertion point first, then
+	 * the live selection, then the end of the note: a stale position must never swallow the
+	 * click silently. Returns false when the editor refused every spot.
+	 */
+	function insertSecretPayload(payload: string, spot: { from: number; to: number }): boolean {
+		if (!editor || editor.isDestroyed) return false;
+		const size = editor.state.doc.content.size;
+		const clamp = (value: number) => Math.min(Math.max(value, 0), size);
+		const places: Array<{ from: number; to: number }> = [];
+		let from = clamp(spot.from);
+		let to = clamp(spot.to);
+		if (from > to) [from, to] = [to, from];
+		// Selecting a secret card and inserting another one used to replace the selected
+		// card, which then surfaced as a bogus "delete secret" prompt. An encrypted block
+		// is never overwritten by an insert: put the new one after it.
+		if (rangeCoversSecretBlock(from, to)) from = to;
+		places.push({ from, to });
+		const selection = editor.state.selection;
+		const selectionFrom = clamp(selection.from);
+		const selectionTo = clamp(selection.to);
+		if (selectionFrom !== from || selectionTo !== to) {
+			places.push(rangeCoversSecretBlock(selectionFrom, selectionTo)
+				? { from: selectionTo, to: selectionTo }
+				: { from: selectionFrom, to: selectionTo });
+		}
+		places.push({ from: size, to: size });
+		secretWriteInFlight = true;
+		try {
+			for (const place of places) {
+				// A hand-built transaction, not a command: commands can refuse a position or a
+				// non-editable editor and report it as a plain `false`, which looks like a dead
+				// button. Anything that actually breaks here throws and is shown in the panel.
+				try {
+					const node = editor.schema.nodes.secretBlock.create({ payload });
+					editor.view.dispatch(editor.state.tr.replaceWith(place.from, place.to, node));
+				} catch (error) {
+					console.error('Secret insert attempt failed:', place, error);
+					continue;
+				}
+				if (secretPayloadsIn(editor.state.doc).includes(payload)) return true;
+			}
+		} finally {
+			secretWriteInFlight = false;
+		}
+		return false;
+	}
+
 	async function commitSecretModal() {
-		if (!editor || !secretModal || secretModal.busy) return;
+		if (!secretModal || secretModal.busy) return;
 		const modal = secretModal;
-		const origin = secretOrigin;
-		if (!origin || !isOriginCurrent(origin, true)) return;
-		if (!canInsert(origin)) return;
-		if (!secretModal.text) {
-			secretModal.error = uiText("ui.secret_text_is_required");
+		modal.error = '';
+		if (!modal.text) {
+			modal.error = uiText("ui.secret_text_is_required");
 			return;
 		}
-		if (!secretModal.passphrase) {
-			secretModal.error = uiText("ui.passphrase_is_required");
+		if (!modal.passphrase) {
+			modal.error = uiText("ui.passphrase_is_required");
 			return;
 		}
-		if (secretModal.passphrase !== secretModal.confirmPassphrase) {
-			secretModal.error = uiText("ui.passphrases_do_not_match");
+		if (modal.passphrase !== modal.confirmPassphrase) {
+			modal.error = uiText("ui.passphrases_do_not_match");
 			return;
 		}
-		secretModal.busy = true;
-		secretModal.error = '';
+		if (!editor || editor.isDestroyed) {
+			modal.error = uiText("ui.failure");
+			return;
+		}
+		if ($readOnly || $viewerNote || trashPreview || externalOperationBusy) {
+			modal.error = uiText("ui.read_only_viewer");
+			return;
+		}
+		// No snapshot comparison here: typing in the panel (or an autosave) must not make the
+		// click do nothing. Only a different note invalidates the draft.
+		modal.busy = true;
 		try {
 			const payload = await encryptSecretText(modal.text, modal.passphrase, modal.title);
-			if (!isOriginCurrent(origin, true) || secretModal !== modal || !editor) return;
-			if (!canInsert(origin)) return;
-			let { from, to } = modal;
-			// Selecting a secret card and inserting another one used to replace the
-			// selected card, which then surfaced as a bogus "delete secret" prompt.
-			// An encrypted block is never overwritten by an insert: put the new one after it.
-			if (rangeCoversSecretBlock(from, to)) from = to;
-			secretWriteInFlight = true;
-			try {
-				editor.commands.insertContentAt({ from, to }, { type: 'secretBlock', attrs: { payload } });
-			} finally {
-				secretWriteInFlight = false;
+			if (secretModal !== modal) return;
+			const origin = secretOrigin;
+			if (!origin || origin.path !== $activeNotePath || origin.vault !== $appConfig?.active_vault || !editor) {
+				secretModal = null;
+				return;
 			}
-			// Close only once the block is in the note, so a failure can still be reported.
+			if (!insertSecretPayload(payload, modal)) {
+				console.error('Secret insert failed: no position accepted the block');
+				modal.error = uiText("ui.failure");
+				return;
+			}
+			// Close only once the block is really in the note.
 			if (secretModal === modal) secretModal = null;
 		} catch (e: any) {
-			if (secretModal === modal && isOriginCurrent(origin)) {
-				secretModal.error = e?.message || 'Could not encrypt secret.';
-				secretModal.busy = false;
-			}
+			console.error('Secret insert failed:', e);
+			if (secretModal === modal) modal.error = e?.message || uiText("ui.failure");
+		} finally {
+			if (secretModal === modal) modal.busy = false;
 		}
 	}
 	const katexCache = new Map<string, string>();
@@ -8940,7 +8993,7 @@
 						<div class="secret-panel-hint">{$ui("ui.stored_as_a_portable_helix_secret_markdown_block")}</div>
 						<div class="secret-panel-actions">
 							<button type="button" onclick={cancelSecretModal} disabled={secretModal.busy}>{$ui("ui.cancel")}</button>
-							<button type="button" class="primary" onclick={commitSecretModal} disabled={secretModal.busy || !secretModal.text || !secretModal.passphrase || !secretModal.confirmPassphrase}>
+							<button type="button" class="primary" onclick={commitSecretModal} disabled={secretModal.busy}>
 								{secretModal.busy ? $ui("ui.encrypting") : $ui("ui.encrypt")}
 							</button>
 						</div>
