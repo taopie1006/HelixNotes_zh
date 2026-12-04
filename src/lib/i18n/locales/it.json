@@ -293,6 +293,7 @@
   "ui.delete_secret_block": "Elimina blocco segreto",
   "ui.delete_secret_block_hint": "Inserisci la passphrase per eliminare questo blocco. Irreversibile.",
   "ui.secret_delete_retry": "La nota è cambiata nel frattempo. Riprova.",
+  "ui.secret_insert_failed": "Impossibile inserire il segreto. Riprova.",
   "ui.protected_note_cannot_be_deleted": "Questa nota contiene un blocco cifrato. Elimina prima quel blocco (richiede la passphrase), poi potrai eliminare la nota.",
   "ui.protected_notebook_cannot_be_deleted": "Questo quaderno contiene note con blocchi cifrati. Rimuovi quei blocchi o sposta le note prima di eliminare la cartella.",
   "ui.protected_trash_cannot_be_emptied": "Il cestino contiene note con blocchi cifrati. Gestisci prima quei blocchi, poi svuota il cestino.",

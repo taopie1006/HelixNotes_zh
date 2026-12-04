@@ -293,6 +293,7 @@
   "ui.delete_secret_block": "Geheimblok verwijderen",
   "ui.delete_secret_block_hint": "Voer de wachtwoordzin in om dit blok te verwijderen. Onomkeerbaar.",
   "ui.secret_delete_retry": "De notitie is inmiddels gewijzigd. Probeer opnieuw.",
+  "ui.secret_insert_failed": "Het geheim kon niet worden ingevoegd. Probeer het opnieuw.",
   "ui.protected_note_cannot_be_deleted": "Deze notitie bevat een versleuteld blok. Verwijder eerst dat blok (het vraagt om de wachtwoordzin), daarna kan de notitie weg.",
   "ui.protected_notebook_cannot_be_deleted": "Dit notitieboek bevat notities met versleutelde blokken. Verwijder die blokken of verplaats de notities voordat u de map verwijdert.",
   "ui.protected_trash_cannot_be_emptied": "In de prullenbak liggen notities met versleutelde blokken. Behandel die blokken eerst en leeg dan de prullenbak.",

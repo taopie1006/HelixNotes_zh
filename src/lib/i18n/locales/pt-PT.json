@@ -293,6 +293,7 @@
   "ui.delete_secret_block": "Eliminar bloco secreto",
   "ui.delete_secret_block_hint": "Introduza a frase-passe para eliminar este bloco. Irreversível.",
   "ui.secret_delete_retry": "A nota mudou entretanto. Tente novamente.",
+  "ui.secret_insert_failed": "Não foi possível inserir o segredo. Tente novamente.",
   "ui.protected_note_cannot_be_deleted": "Esta nota contém um bloco cifrado. Elimine primeiro esse bloco (pede a frase-passe); depois a nota pode ser eliminada.",
   "ui.protected_notebook_cannot_be_deleted": "Este caderno contém notas com blocos cifrados. Remova esses blocos ou mova as notas antes de eliminar a pasta.",
   "ui.protected_trash_cannot_be_emptied": "O lixo contém notas com blocos cifrados. Trate desses blocos primeiro e só depois esvazie o lixo.",

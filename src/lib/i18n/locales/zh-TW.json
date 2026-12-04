@@ -313,6 +313,7 @@
   "ui.delete_secret_block": "刪除密文區塊",
   "ui.delete_secret_block_hint": "輸入通行碼才能刪除該密文區塊，刪除後無法復原。",
   "ui.secret_delete_retry": "筆記內容已發生變化，請重新執行刪除。",
+  "ui.secret_insert_failed": "密文沒有插入成功，請重試。",
   "ui.protected_note_cannot_be_deleted": "這篇筆記裡有加密密文區塊。請先刪除該密文區塊（需要輸入通行碼），之後才能刪除這篇筆記。",
   "ui.protected_notebook_cannot_be_deleted": "這個筆記本（含子資料夾）裡有包含密文區塊的筆記。請先刪除這些密文區塊，或把筆記移出去，才能刪除資料夾。",
   "ui.protected_trash_cannot_be_emptied": "資源回收筒裡有包含密文區塊的筆記。請先處理這些密文區塊，再清空資源回收筒。",

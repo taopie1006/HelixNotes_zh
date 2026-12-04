@@ -313,6 +313,7 @@
   "ui.delete_secret_block": "シークレットブロックを削除",
   "ui.delete_secret_block_hint": "削除するにはパスフレーズを入力してください。元に戻せません。",
   "ui.secret_delete_retry": "ノートが変更されました。もう一度削除してください。",
+  "ui.secret_insert_failed": "シークレットを挿入できませんでした。もう一度お試しください。",
   "ui.protected_note_cannot_be_deleted": "このノートには暗号化ブロックがあります。先にそのブロックを削除してください（パスフレーズが必要です）。その後でノートを削除できます。",
   "ui.protected_notebook_cannot_be_deleted": "このノートブックには暗号化ブロックを含むノートがあります。先にそれらのブロックを削除するかノートを移動してから、フォルダーを削除してください。",
   "ui.protected_trash_cannot_be_emptied": "ゴミ箱に暗号化ブロックを含むノートがあります。先にそれらのブロックを処理してから、ゴミ箱を空にしてください。",

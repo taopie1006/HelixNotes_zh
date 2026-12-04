@@ -968,6 +968,32 @@
 		},
 	});
 
+	/** Position of the secret block holding this payload, if the note still has it. */
+	function secretPayloadPos(doc: any, payload: string): number | null {
+		let found: number | null = null;
+		doc.descendants((node: any, pos: number) => {
+			if (node.type.name === 'secretBlock' && (node.attrs.payload || '') === payload) {
+				found = pos;
+				return false;
+			}
+			return found === null;
+		});
+		return found;
+	}
+
+	/**
+	 * A caret at the very start of a text block would split it and leave an empty block above
+	 * the secret, so the card goes before that block instead of inside it.
+	 */
+	function beforeBlockStart(pos: number): number {
+		if (!editor) return pos;
+		const doc = editor.state.doc;
+		if (pos <= 0 || pos >= doc.content.size) return pos;
+		const caret = doc.resolve(pos);
+		if (caret.parentOffset !== 0 || caret.depth === 0) return pos;
+		return caret.before(caret.depth);
+	}
+
 	/**
 	 * Places an encrypted block in the note. Tries the remembered insertion point first, then
 	 * the live selection, then the end of the note: a stale position must never swallow the
@@ -981,14 +1007,16 @@
 		let from = clamp(spot.from);
 		let to = clamp(spot.to);
 		if (from > to) [from, to] = [to, from];
+		if (from === to) from = to = beforeBlockStart(from);
 		// Selecting a secret card and inserting another one used to replace the selected
 		// card, which then surfaced as a bogus "delete secret" prompt. An encrypted block
 		// is never overwritten by an insert: put the new one after it.
 		if (rangeCoversSecretBlock(from, to)) from = to;
 		places.push({ from, to });
 		const selection = editor.state.selection;
-		const selectionFrom = clamp(selection.from);
-		const selectionTo = clamp(selection.to);
+		let selectionFrom = clamp(selection.from);
+		let selectionTo = clamp(selection.to);
+		if (selectionFrom === selectionTo) selectionFrom = selectionTo = beforeBlockStart(selectionFrom);
 		if (selectionFrom !== from || selectionTo !== to) {
 			places.push(rangeCoversSecretBlock(selectionFrom, selectionTo)
 				? { from: selectionTo, to: selectionTo }
@@ -1008,7 +1036,18 @@
 					console.error('Secret insert attempt failed:', place, error);
 					continue;
 				}
-				if (secretPayloadsIn(editor.state.doc).includes(payload)) return true;
+				const placed = secretPayloadPos(editor.state.doc, payload);
+				if (placed === null) continue;
+				// Scroll to the card and select it: the click visibly did something even when
+				// the block landed outside the current viewport.
+				try {
+					editor.view.dispatch(editor.state.tr
+						.setSelection(Selection.near(editor.state.doc.resolve(placed)))
+						.scrollIntoView());
+				} catch (error) {
+					console.error('Secret scroll-into-view failed:', error);
+				}
+				return true;
 			}
 		} finally {
 			secretWriteInFlight = false;
@@ -1033,7 +1072,7 @@
 			return;
 		}
 		if (!editor || editor.isDestroyed) {
-			modal.error = uiText("ui.failure");
+			modal.error = uiText("ui.secret_insert_failed");
 			return;
 		}
 		if ($readOnly || $viewerNote || trashPreview || externalOperationBusy) {
@@ -1048,12 +1087,14 @@
 			if (secretModal !== modal) return;
 			const origin = secretOrigin;
 			if (!origin || origin.path !== $activeNotePath || origin.vault !== $appConfig?.active_vault || !editor) {
-				secretModal = null;
+				// The draft belongs to a note that is no longer open: keep it and say so,
+				// instead of closing the panel as if the secret had been stored.
+				modal.error = uiText("ui.secret_insert_failed");
 				return;
 			}
 			if (!insertSecretPayload(payload, modal)) {
 				console.error('Secret insert failed: no position accepted the block');
-				modal.error = uiText("ui.failure");
+				modal.error = uiText("ui.secret_insert_failed");
 				return;
 			}
 			// Close only once the block is really in the note.

@@ -293,6 +293,7 @@
   "ui.delete_secret_block": "Excluir bloco secreto",
   "ui.delete_secret_block_hint": "Digite a frase-senha para excluir este bloco. Irreversível.",
   "ui.secret_delete_retry": "A nota mudou enquanto isso. Tente novamente.",
+  "ui.secret_insert_failed": "Não foi possível inserir o segredo. Tente novamente.",
   "ui.protected_note_cannot_be_deleted": "Esta nota contém um bloco criptografado. Exclua primeiro esse bloco (ele pede a frase-senha); depois a nota pode ser excluída.",
   "ui.protected_notebook_cannot_be_deleted": "Este caderno contém notas com blocos criptografados. Remova esses blocos ou mova as notas antes de excluir a pasta.",
   "ui.protected_trash_cannot_be_emptied": "A lixeira contém notas com blocos criptografados. Resolva esses blocos primeiro e só então esvazie a lixeira.",

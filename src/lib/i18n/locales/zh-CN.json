@@ -313,6 +313,7 @@
   "ui.delete_secret_block": "删除密文块",
   "ui.delete_secret_block_hint": "输入口令才能删除该密文块，删除后无法恢复。",
   "ui.secret_delete_retry": "笔记内容已发生变化，请重新执行删除。",
+  "ui.secret_insert_failed": "密文没有插入成功，请重试。",
   "ui.protected_note_cannot_be_deleted": "这篇笔记里有加密密文块。请先删除该密文块（需要输入口令），之后才能删除这篇笔记。",
   "ui.protected_notebook_cannot_be_deleted": "这个笔记本（含子文件夹）里有包含密文块的笔记。请先删除这些密文块，或把笔记移出去，才能删除文件夹。",
   "ui.protected_trash_cannot_be_emptied": "回收站里有包含密文块的笔记。请先处理这些密文块，再清空回收站。",

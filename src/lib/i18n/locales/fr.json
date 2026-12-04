@@ -293,6 +293,7 @@
   "ui.delete_secret_block": "Supprimer le bloc secret",
   "ui.delete_secret_block_hint": "Saisissez la phrase secrète pour supprimer ce bloc. Action irréversible.",
   "ui.secret_delete_retry": "La note a changé entre-temps. Veuillez réessayer.",
+  "ui.secret_insert_failed": "Le secret n'a pas pu être inséré. Réessayez.",
   "ui.protected_note_cannot_be_deleted": "Cette note contient un bloc chiffré. Supprimez d'abord ce bloc (il demande sa phrase secrète), la note pourra ensuite être supprimée.",
   "ui.protected_notebook_cannot_be_deleted": "Ce carnet contient des notes avec des blocs chiffrés. Supprimez ces blocs ou déplacez les notes avant de supprimer le dossier.",
   "ui.protected_trash_cannot_be_emptied": "La corbeille contient des notes avec des blocs chiffrés. Traitez ces blocs d'abord, puis videz la corbeille.",

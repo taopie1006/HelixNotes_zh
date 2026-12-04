@@ -293,6 +293,7 @@
   "ui.delete_secret_block": "Eliminar bloque secreto",
   "ui.delete_secret_block_hint": "Introduce la frase de contraseña para eliminar este bloque. No se puede deshacer.",
   "ui.secret_delete_retry": "La nota cambió mientras tanto. Inténtalo de nuevo.",
+  "ui.secret_insert_failed": "No se pudo insertar el secreto. Inténtalo de nuevo.",
   "ui.protected_note_cannot_be_deleted": "Esta nota contiene un bloque cifrado. Elimina ese bloque primero (pide su frase de contraseña) y después podrás eliminar la nota.",
   "ui.protected_notebook_cannot_be_deleted": "Este cuaderno contiene notas con bloques cifrados. Elimina esos bloques o mueve las notas antes de borrar la carpeta.",
   "ui.protected_trash_cannot_be_emptied": "La papelera contiene notas con bloques cifrados. Atiende esos bloques primero y luego vacía la papelera.",
